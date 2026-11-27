@@ -81,15 +81,23 @@ body.booting{overflow:hidden}
 /* ═════════ CONFIGURACIÓN ═════════ */
 const PLAZO = 3;                       // Días hábiles de anticipación según el reglamento
 const API_URL = "https://script.google.com/macros/s/AKfycbzsmRArA48oOvmxDR7K6EugjjDYrZpDdhSksaohC2VSHf-K6Ih9vfMIy4FZuQ3cnjkCcA/exec";
-const ADMIN_EMAIL = "enlaces@escuelasantafilomena.cl";
 const FERIADOS = ["2026-12-08","2026-12-25","2027-01-01"]; // Agrega aquí los feriados (AAAA-MM-DD); no cuentan como días hábiles
 
 /* ═════════ UTILIDADES ═════════ */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const MENSAJES_API={email_invalido:"Escribe un correo electrónico válido.",nombre_requerido:"Escribe tu nombre y apellido.",codigo_espera:"Espera un minuto antes de pedir otro código.",limite_codigos:"Se alcanzó el límite de códigos. Inténtalo más tarde.",codigo_vencido:"El código venció. Solicita uno nuevo.",codigo_incorrecto:"El código no coincide. Revísalo e inténtalo otra vez.",codigo_bloqueado:"Se agotaron los intentos. Espera un minuto y solicita otro código.",no_se_pudo_enviar_codigo:"No se pudo enviar el correo. Inténtalo más tarde o pide ayuda al Encargado.",sesion_requerida:"Inicia sesión con un código enviado a tu correo.",sesion_vencida:"Tu sesión venció. Inicia sesión nuevamente.",solo_administrador:"Solo la cuenta encargada puede realizar esta acción.",estado_no_pendiente:"Esta solicitud ya fue revisada. Actualiza la lista.",motivo_requerido:"Escribe un motivo breve para rechazar la reserva.",bloque_ocupado:"Ese horario acaba de ser reservado. Elige otro."};
+const MENSAJES_API={nombre_requerido:"Escribe tu nombre y apellido.",sesion_requerida:"Inicia sesión nuevamente.",sesion_vencida:"Tu sesión venció. Vuelve a ingresar.",solo_administrador:"El acceso de encargado está restringido.",estado_no_pendiente:"Esta solicitud ya fue revisada. Actualiza la lista.",motivo_requerido:"Escribe un motivo breve para rechazar la reserva.",bloque_ocupado:"Ese horario o parte de las 2 horas solicitadas ya fue reservado. Elige otro.",horario_fuera_jornada:"Ese inicio no permite completar 2 horas antes del cierre de la sala.",conflicto_reserva:"Esta solicitud se cruza con otra reserva aprobada; no se puede aprobar ese horario."};
 const mensajeApi=error=>MENSAJES_API[error]||error;
-const BL=[["08:00","08:45"],["08:45","09:30"],["09:45","10:30"],["10:30","11:15"],["11:30","12:15"],["12:15","13:00"],["14:00","14:45"],["14:45","15:30"]];
+const claveNombre=nombre=>nombreNormalizado(nombre).toLocaleLowerCase("es-CL");
+const BL=[["08:00","08:45"],["08:45","09:30"],["09:50","10:35"],["10:35","11:20"],["11:40","12:25"],["12:25","13:10"],["13:55","14:40"],["14:40","15:25"]];
+const DURACION_RESERVA_MIN=120,HORA_CIERRE="15:25";
+const minutosHora=h=>{const m=/^(\d{2}):(\d{2})$/.exec(String(h||""));return m&&+m[1]<24&&+m[2]<60?+m[1]*60 + +m[2]:null};
+const horaTexto=m=>`${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
+const horaFinReserva=b=>{const inicio=minutosHora(BL[b-1]?.[0]);return inicio===null?null:horaTexto(inicio+DURACION_RESERVA_MIN)};
+const bloquePermiteReserva=b=>{const fin=horaFinReserva(b),cierre=minutosHora(HORA_CIERRE);return fin!==null&&cierre!==null&&minutosHora(fin)<=cierre};
+const bloquesAfectadosReserva=b=>{const inicio=minutosHora(BL[b-1]?.[0]);if(inicio===null)return[];const fin=inicio+DURACION_RESERVA_MIN;return BL.reduce((out,h,i)=>{const a=minutosHora(h[0]),z=minutosHora(h[1]);if(a!==null&&z!==null&&inicio<z&&a<fin)out.push(i+1);return out},[])};
+const horaReserva=r=>`${r.horaInicio||BL[r.b-1]?.[0]||"?"}–${r.horaFin||BL[r.b-1]?.[1]||"?"}`;
+const duracionReserva=r=>{const inicio=minutosHora(r.horaInicio||BL[r.b-1]?.[0]),fin=minutosHora(r.horaFin||BL[r.b-1]?.[1]);if(inicio===null||fin===null||fin<=inicio)return"duración no disponible";const total=fin-inicio,h=Math.floor(total/60),m=total%60;return h&&m?`${h} h ${m} min`:h?`${h} h`:`${m} min`};
 const DN=["Lun","Mar","Mié","Jue","Vie"];
 const TIPOS=["No enciende","Mouse","Teclado","Pantalla","Red","Otro"];
 const HORARIO_NOVIEMBRE=[
@@ -183,7 +191,7 @@ let DB={reservas:[],id:100};
 try{const x=JSON.parse(localStorage.getItem("se_db_v2")||"null");if(x&&Array.isArray(x.reservas))DB=x}catch(e){}
 const RS=()=>DB.reservas;
 const guardar=()=>{try{localStorage.setItem("se_db_v2",JSON.stringify(DB));return true}catch(e){return false}};
-let occupiedRemote=new Set(),availabilityRange=null,availabilityLoading=false,availabilityError="",availabilityRequest=null;
+let occupiedRemote=new Set(),pendingRemote=new Set(),remoteReservations=[],availabilityRange=null,availabilityLoading=false,availabilityError="",availabilityRequest=null;
 let pendingRequests={},lastRequestId=null;
 let mineLoading=false,mineError="",adminReservations=[],adminLoading=false,adminError="";
 const ESTADO_SERVIDOR={PENDIENTE:"pendiente",APROBADA:"confirmada",RECHAZADA:"rechazada",CANCELADA:"cancelada"};
@@ -197,7 +205,7 @@ async function cargarMisReservas(){
   const anteriores=new Map(RS().filter(r=>r.e===ME&&r.backendId).map(r=>[String(r.backendId),r]));
   DB.reservas=data.reservas.map(r=>{
    const anterior=anteriores.get(String(r.id))||{};
-   return{...anterior,id:anterior.id||++DB.id,backendId:String(r.id),f:r.f,b:Number(r.b),doc:r.nombre||USER.nombre,e:ME,
+   return{...anterior,id:anterior.id||++DB.id,backendId:String(r.id),f:r.f,b:Number(r.b),horaInicio:r.horaInicio||"",horaFin:r.horaFin||"",doc:r.nombre||USER.nombre,e:ME,
     curso:r.curso||"",asig:r.asig||"",pcs:Number(r.pcs)||0,est:estadoLocal(r.est),cierre:!!r.cierre,esp:!!r.esp,just:r.just||"",respuesta:r.respuesta||""};
   });
   if(!guardar())throw new Error("No se pudieron guardar las reservas sincronizadas en este teléfono.");
@@ -215,25 +223,51 @@ async function cargarReservasAdmin(){
  }catch(e){adminError=e.message||"No se pudieron cargar las solicitudes.";return false}
  finally{adminLoading=false}
 }
-const esAdmin=()=>!!USER&&USER.email.toLowerCase()===ADMIN_EMAIL.toLowerCase();
+const esAdmin=()=>!!USER&&USER.admin===true;
 async function cambiarEstadoReserva(id,estado){
  const motivo=[...document.querySelectorAll("[data-motivo]")].find(x=>x.dataset.motivo===String(id))?.value.trim()||"";
  if(estado==="RECHAZADA"&&motivo.length<5){adminError="Escribe un motivo breve para rechazar la reserva.";render();return}
  try{
   const data=await postJson({action:"estado",id,estado,motivo});
-  await Promise.all([cargarReservasAdmin(),cargarMisReservas()]);
+  await Promise.all([cargarReservasAdmin(),cargarMisReservas(),cargarDisponibilidad(HOY,45)]);
   render();
-  toast(data.correoEnviado?"Decisión guardada y correo enviado ✅":data.sinCambios?"La reserva ya tenía ese estado.":"Estado guardado; no se pudo confirmar el envío del correo.");
+  toast(data.sinCambios?"La reserva ya tenía ese estado.":"Estado guardado.");
  }catch(e){adminError=e.message||"No se pudo actualizar la reserva.";render()}
 }
 const enRangoDisponibilidad=f=>availabilityRange&&Date.now()-availabilityRange.actualizada<180000&&f>=availabilityRange.desde&&f<=availabilityRange.hasta;
 const ocupado=(f,b)=>{
- const local=RS().find(r=>r.f===f&&r.b===b&&r.est!=="cancelada"&&r.backendId);
+ const local=RS().find(r=>r.f===f&&r.b===b&&r.est==="confirmada"&&r.backendId);
  if(local)return local;
- return enRangoDisponibilidad(f)&&occupiedRemote.has(`${f}:${b}`)?{f,b,remote:true,est:"pendiente"}:null;
+ return enRangoDisponibilidad(f)&&occupiedRemote.has(`${f}:${b}`)?{f,b,remote:true,est:"confirmada"}:null;
 };
+const pendiente=(f,b)=>{
+ const local=RS().find(r=>r.f===f&&r.b===b&&r.est==="pendiente"&&r.backendId);
+ if(local)return local;
+ return enRangoDisponibilidad(f)&&pendingRemote.has(`${f}:${b}`)?{f,b,remote:true,est:"pendiente"}:null;
+};
+function reservasHorario(){
+ const slots=new Map();
+ const agregar=(reserva,estado)=>{
+  const f=reserva.f,b=Number(reserva.b),clave=`${f}:${b}:${estado}`;
+  if(!slots.has(clave))slots.set(clave,{f,b,aprobada:false,pendiente:false,horaInicio:reserva.horaInicio||"",horaFin:reserva.horaFin||""});
+  const slot=slots.get(clave);
+  slot[estado]=true;
+  if(!slot.horaInicio)slot.horaInicio=reserva.horaInicio||"";
+  if(!slot.horaFin)slot.horaFin=reserva.horaFin||"";
+ };
+ remoteReservations.forEach(r=>{const estado=String(r.estado||"").toUpperCase()==="APROBADA"?"aprobada":String(r.estado||"").toUpperCase()==="PENDIENTE"?"pendiente":"";if(estado&&r.f>=HOY&&r.f<add(HOY,45))agregar(r,estado)});
+ if(!remoteReservations.length){
+  occupiedRemote.forEach(clave=>{const[f,b]=clave.split(":");agregar({f,b},"aprobada")});
+  pendingRemote.forEach(clave=>{const[f,b]=clave.split(":");agregar({f,b},"pendiente")});
+ }
+ RS().filter(r=>r.backendId&&r.f>=HOY&&r.f<add(HOY,45)).forEach(r=>{
+  if(r.est==="confirmada"&&!slots.has(`${r.f}:${r.b}:aprobada`))agregar(r,"aprobada");
+  else if(r.est==="pendiente"&&!slots.has(`${r.f}:${r.b}:pendiente`))agregar(r,"pendiente");
+ });
+ return[...slots.values()].sort((a,b)=>a.f.localeCompare(b.f)||a.b-b.b);
+}
 async function postJson(payload){
- if(USER&&USER.expiresAt&&USER.expiresAt<Date.now()+30000)throw new Error("Tu sesión venció. Inicia sesión nuevamente con un código.");
+ if(USER&&USER.expiresAt&&USER.expiresAt<Date.now()+30000)throw new Error("Tu sesión venció. Vuelve a ingresar.");
  const controller=window.AbortController?new AbortController():null;
  const timer=controller?setTimeout(()=>controller.abort(),30000):null;
  try{
@@ -262,7 +296,12 @@ async function cargarDisponibilidad(desde=HOY,dias=45){
   try{
    const data=await postJson({action:"disponibilidad",desde,dias});
    if(!Array.isArray(data.ocupados))throw new Error("La respuesta de disponibilidad no contiene bloques ocupados válidos.");
-   occupiedRemote=new Set(data.ocupados.filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.f)&&Number.isInteger(Number(x.b))&&Number(x.b)>=1&&Number(x.b)<=8).map(x=>`${x.f}:${Number(x.b)}`));
+   if(data.pendientes!==undefined&&!Array.isArray(data.pendientes))throw new Error("La respuesta de disponibilidad no contiene solicitudes pendientes válidas.");
+   if(data.reservas!==undefined&&!Array.isArray(data.reservas))throw new Error("La respuesta de disponibilidad no contiene reservas válidas.");
+   const claves=items=>items.filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.f)&&Number.isInteger(Number(x.b))&&Number(x.b)>=1&&Number(x.b)<=8).map(x=>`${x.f}:${Number(x.b)}`);
+   occupiedRemote=new Set(claves(data.ocupados));
+   pendingRemote=new Set(claves(Array.isArray(data.pendientes)?data.pendientes:[]));
+   remoteReservations=(Array.isArray(data.reservas)?data.reservas:[]).filter(r=>r&&/^\d{4}-\d{2}-\d{2}$/.test(r.f)&&Number.isInteger(Number(r.b))&&Number(r.b)>=1&&Number(r.b)<=8&&["APROBADA","PENDIENTE"].includes(String(r.estado||"").toUpperCase())).map(r=>({...r,b:Number(r.b)}));
    availabilityRange={desde,hasta:add(desde,dias-1),actualizada:Date.now()};
   }catch(e){availabilityError=e.message||"No se pudo consultar la disponibilidad."}
   finally{availabilityLoading=false;availabilityRequest=null}
@@ -319,43 +358,27 @@ let USER=null,ME="";
 let st={logged:false,tab:"agenda",sem:0,dia:HOY};
 if(!esHabil(HOY)){let d=HOY;while(!esHabil(d))d=add(d,1);st.dia=d;st.sem=semDe(d)}
 let fm={};
-let loginStep="email",loginEmail="",loginNombre="",loginCode="",loginBusy=false,loginError="",loginNotice="";
-async function solicitarCodigoLogin(reenviar){
- const email=(reenviar?loginEmail:$("#loginEmail")?.value||"").trim().toLowerCase();
- const nombre=(reenviar?loginNombre:$("#loginNombre")?.value||"").trim().replace(/\s+/g," ");
- loginEmail=email;loginNombre=nombre;
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
-  loginError="Escribe un correo electrónico válido.";loginNotice="";render();return;
- }
- if(nombre.length<2){loginError="Escribe tu nombre y apellido.";loginNotice="";render();return}
- loginBusy=true;loginError="";loginNotice="";render();
+let loginNombre="",loginBusy=false,loginError="";
+async function iniciarSesionNombre(){
+ const nombre=nombreNormalizado($("#loginNombre")?.value||"");
+ if(nombre.split(" ").filter(Boolean).length<2){loginError="Escribe tu nombre y apellido.";render();return}
+ loginNombre=nombre;loginBusy=true;loginError="";render();
  try{
-  await postJson({action:"solicitarCodigo",email});
-  loginStep="codigo";loginCode="";loginNotice=`Si el correo es válido, enviamos un código a ${email}. Revisa también Spam.`;
- }catch(error){loginError=error.message||"No se pudo solicitar el código."}
- finally{loginBusy=false;render();if(loginStep==="codigo")$("#loginCode")?.focus()}
-}
-async function verificarCodigoLogin(){
- loginCode=($("#loginCode")?.value||"").trim().toUpperCase();
- if(!/^[A-F0-9]{8}$/.test(loginCode)){loginError="Escribe los 8 caracteres del código recibido.";loginNotice="";render();return}
- loginBusy=true;loginError="";loginNotice="";render();
- try{
-  const data=await postJson({action:"verificarCodigo",email:loginEmail,nombre:loginNombre,codigo:loginCode});
+  const data=await postJson({action:"iniciarSesionNombre",nombre});
   if(!data.sessionToken||!/^[A-F0-9]{64}$/i.test(data.sessionToken)||!Number.isFinite(Number(data.expiresAt)))
-   throw new Error("El servidor no entregó una sesión válida. Solicita un nuevo código.");
-  USER={email:data.email,nombre:nombreNormalizado(data.nombre),sessionToken:data.sessionToken,expiresAt:Number(data.expiresAt)};
-  ME=USER.email;st.logged=true;st.tab="agenda";fm={};
-  loginStep="email";loginCode="";loginError="";loginNotice="";
+   throw new Error("El servidor no entregó una sesión válida. Vuelve a ingresar.");
+  USER={admin:false,nombre:nombreNormalizado(data.nombre),sessionToken:data.sessionToken,expiresAt:Number(data.expiresAt)};
+  ME=claveNombre(USER.nombre);st.logged=true;st.tab="agenda";fm={};
+  loginError="";
   render();
   const tareas=[cargarDisponibilidad(HOY),cargarMisReservas()];
-  if(esAdmin())tareas.push(cargarReservasAdmin());
   Promise.all(tareas).then(()=>{if(st.logged)render()});
- }catch(error){loginError=error.message||"No se pudo verificar el código."}
+ }catch(error){loginError=error.message||"No se pudo ingresar."}
  finally{loginBusy=false;if(!st.logged)render()}
 }
 
 /* ═════════ ESTILOS ═════════ */
-const EST={pendiente:["Pendiente","bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"],confirmada:["Aceptada","bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200"],rechazada:["Rechazada","bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-200"],completada:["Completada","bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"],cancelada:["Cancelada","bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"]};
+const EST={pendiente:["Pendiente","bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"],confirmada:["Aprobada","bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200"],rechazada:["Rechazada","bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-200"],completada:["Completada","bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"],cancelada:["Cancelada","bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"]};
 const badge=k=>`<span class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${EST[k][1]}">${EST[k][0]}</span>`;
 const card="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700";
 const inp="w-full rounded-xl border border-slate-300 bg-transparent px-3 py-2.5 text-base dark:border-slate-600";
@@ -364,7 +387,7 @@ const ON=" !bg-indigo-600 !text-white !border-indigo-600";
 const semDias=(s=st.sem)=>DN.map((n,i)=>{const f=add(lunes0,s*7+i);return{n,f,num:+f.slice(8)}});
 
 /* Aviso obligatorio de plazo */
-function avisoPlazo(){return`<div role="alert" class="rounded-2xl border-2 border-amber-400 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500 dark:bg-amber-900/30 dark:text-amber-100">⚠️ <b>Reserva oficial:</b> El reglamento exige solicitar la sala por correo institucional con al menos <b>${PLAZO} días hábiles</b> de anticipación. Esta app no reemplaza el correo; la reserva queda confirmada cuando responda el Encargado de Enlaces.<div class="mt-1 text-xs opacity-80">Primera fecha disponible por vía regular en esta agenda: <b class="capitalize">${fLarga(MIN)}</b>.</div><a href="mailto:enlaces@escuelasantafilomena.cl?subject=Solicitud%20de%20uso%20de%20Sala%20de%20Computaci%C3%B3n" class="mt-2 inline-flex min-h-11 max-w-full break-all items-center rounded-xl bg-amber-100 px-3 font-semibold underline decoration-amber-700 underline-offset-2 dark:bg-amber-900/60 dark:text-amber-50">✉️ enlaces@escuelasantafilomena.cl</a></div>`}
+function avisoPlazo(){return`<div role="alert" class="rounded-2xl border-2 border-amber-400 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500 dark:bg-amber-900/30 dark:text-amber-100">⚠️ <b>Reserva:</b> El reglamento exige solicitar la sala con al menos <b>${PLAZO} días hábiles</b> de anticipación. La solicitud queda pendiente hasta que el Encargado la apruebe o rechace. Revisa el resultado en «Mis reservas».<div class="mt-1 text-xs opacity-80">Primera fecha disponible por vía regular en esta agenda: <b class="capitalize">${fLarga(MIN)}</b>.</div></div>`}
 
 /* ═════════ LOGIN ═════════ */
 function vLogin(){
@@ -374,18 +397,12 @@ function vLogin(){
  <p class="mt-6 text-base text-indigo-100">Reserva la sala y reporta fallas de equipos en segundos.</p></div></div>
  <div class="space-y-3">${instBtn(false)}
   <div class="rounded-2xl bg-white p-4 text-center text-slate-800 shadow-lg">
-   <h2 class="mb-1 text-lg font-semibold">Accede con tu correo electrónico</h2>
-   <p class="mb-4 text-sm text-slate-600">Te enviaremos un código de un solo uso para confirmar que tienes acceso al correo. No necesitas iniciar sesión con Google.</p>
-   ${loginStep==="email"?`<label class="mb-3 block text-left text-sm font-medium" for="loginNombre">Nombre y apellido<input id="loginNombre" autocomplete="name" maxlength="80" value="${esc(loginNombre)}" class="${inp} mt-1 text-slate-800" placeholder="Tu nombre"></label>
-   <label class="mb-3 block text-left text-sm font-medium" for="loginEmail">Correo electrónico<input id="loginEmail" type="email" inputmode="email" autocomplete="email" maxlength="254" value="${esc(loginEmail)}" class="${inp} mt-1 text-slate-800" placeholder="nombre@ejemplo.com"></label>
-   <button id="sendLoginCode" type="button" ${loginBusy?"disabled":""} class="w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white disabled:opacity-60">${loginBusy?"Enviando código…":"Enviar código"}</button>`
-   :`<p class="mb-3 text-sm text-slate-600">Escribe el código de 8 caracteres enviado a <b>${esc(loginEmail)}</b>.</p>
-   <label class="mb-3 block text-left text-sm font-medium" for="loginCode">Código de acceso<input id="loginCode" type="text" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="8" value="${esc(loginCode)}" class="${inp} mt-1 text-center font-mono uppercase tracking-[0.3em] text-slate-800" placeholder="AB12CD34"></label>
-   <button id="verifyLoginCode" type="button" ${loginBusy?"disabled":""} class="w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white disabled:opacity-60">${loginBusy?"Verificando…":"Verificar código"}</button>
-   <div class="mt-2 grid grid-cols-2 gap-2"><button id="resendLoginCode" type="button" ${loginBusy?"disabled":""} class="rounded-xl border border-slate-300 py-2 text-sm font-medium disabled:opacity-60">Enviar otro</button><button id="changeLoginEmail" type="button" ${loginBusy?"disabled":""} class="rounded-xl border border-slate-300 py-2 text-sm font-medium disabled:opacity-60">Cambiar correo</button></div>`}
+   <h2 class="mb-1 text-lg font-semibold">Accede con tu nombre y apellido</h2>
+   <p class="mb-4 text-sm text-slate-600">Escribe tu nombre y apellido para ingresar y revisar tus solicitudes.</p>
+   <label class="mb-3 block text-left text-sm font-medium" for="loginNombre">Nombre y apellido<input id="loginNombre" autocomplete="name" maxlength="80" value="${esc(loginNombre)}" class="${inp} mt-1 text-slate-800" placeholder="Nombre Apellido"></label>
+   <button id="enterNameLogin" type="button" ${loginBusy?"disabled":""} class="w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white disabled:opacity-60">${loginBusy?"Ingresando…":"Ingresar"}</button>
+   <p class="mt-3 text-xs text-slate-500">El nombre no verifica identidad: otra persona podría ingresar con el mismo nombre y ver sus solicitudes.</p>
    <div id="lerr" role="alert" class="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800">${esc(loginError)}</div>
-   <div role="status" class="mt-2 text-sm text-emerald-800">${esc(loginNotice)}</div>
-   <p class="mt-3 text-xs text-slate-500">El código vence en 5 minutos. Puedes pedir hasta 5 códigos por hora.</p>
   </div>
   <p class="text-center text-sm text-indigo-200">Si necesitas ayuda, pide apoyo al Encargado de Enlaces.</p>
  </div></div>`;
@@ -413,19 +430,20 @@ function vAgenda(){
  let lista;
  if(!esHabil(st.dia)){lista=`<div class="${card} text-center text-sm text-slate-500">Día no hábil (feriado). No hay reservas.</div>`}
  else lista=BL.map((b,i)=>{
-  const r=ocupado(st.dia,i+1),pas=bloquePasado(st.dia,i),hora=`<div class="w-14 shrink-0 text-xs leading-tight text-slate-500 dark:text-slate-400"><b class="text-sm text-slate-800 dark:text-slate-100">${b[0]}</b><br>Bloque ${i+1}</div>`;
+  const r=ocupado(st.dia,i+1),p=pendiente(st.dia,i+1),pas=bloquePasado(st.dia,i),permite=bloquePermiteReserva(i+1),hora=`<div class="w-24 shrink-0 text-xs leading-tight text-slate-500 dark:text-slate-400"><b class="text-sm text-slate-800 dark:text-slate-100">${b[0]}–${b[1]}</b><br>Bloque ${i+1}</div>`;
   if(r){if(r.remote)return`<div class="${card} flex items-center gap-3">${hora}<div class="flex-1 text-base font-medium text-slate-600 dark:text-slate-300">Horario ocupado</div></div>`;const mia=r.e===ME;return`<div class="${card} flex items-center gap-3 ${mia?"!ring-2 !ring-indigo-500":""}">${hora}<div class="min-w-0 flex-1"><div class="truncate text-sm font-medium">${esc(r.curso)} · ${mia?"Tú":esc(r.doc)}</div><div class="text-xs text-slate-500 dark:text-slate-400">${r.pcs} computadores${r.esp?" · ⚡ solicitud especial":""}</div></div>${badge(r.est)}</div>`}
+  if(p)return`<div class="${card} flex items-center gap-3 border-amber-300 dark:border-amber-600">${hora}<span class="min-w-0 flex-1 text-sm text-amber-800 dark:text-amber-200">Solicitud pendiente · no bloquea hasta aprobarse</span>${badge("pendiente")}${permite&&!pas?`<button data-res="${i+1}" class="text-sm font-semibold text-indigo-600 dark:text-indigo-300">Solicitar ›</button>`:""}</div>`;
+  if(!permite)return`<div class="${card} flex items-center gap-3 opacity-60">${hora}<span class="flex-1 text-sm text-slate-500">No alcanza a completar 2 horas antes del cierre (15:25).</span></div>`;
   if(!disponibilidadLista)return`<div class="${card} flex items-center gap-3 opacity-60">${hora}<span class="flex-1 text-sm text-slate-500">${availabilityLoading?"Consultando disponibilidad…":"Disponibilidad sin confirmar"}</span></div>`;
   return`<button ${pas?"disabled":""} data-res="${i+1}" class="flex w-full items-center gap-3 rounded-2xl border-2 border-dashed ${urg&&!pas?"border-amber-300 dark:border-amber-600":"border-slate-300 dark:border-slate-600"} p-3.5 text-left ${pas?"opacity-40":""}">${hora}<span class="flex-1 text-sm ${urg?"text-amber-700 dark:text-amber-300":"text-emerald-700 dark:text-emerald-300"}">${urg?"Libre · fuera de plazo":"Libre"}</span>${pas?"":`<span class="text-sm font-semibold text-indigo-600 dark:text-indigo-300">${urg?"Pedir evaluación":"Reservar"} ›</span>`}</button>`}).join("");
  return`${!disponibilidadLista?`<div role="status" class="mb-3 rounded-xl ${availabilityError?"bg-rose-50 text-rose-800 dark:bg-rose-900/30 dark:text-rose-100":"bg-indigo-50 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-100"} p-3 text-sm">${availabilityError?`${esc(availabilityError)} <button id="retryAvailability" class="ml-1 font-semibold underline">Reintentar consulta</button>`:availabilityLoading?"Consultando disponibilidad…":""}</div>`:""}<div class="mb-3">${avisoPlazo()}</div>
- <div class="${card} mb-3 text-sm"><b>¿Cómo reservar?</b><ol class="mt-1 list-decimal space-y-1 pl-5"><li>Elige un día y un horario libre en el calendario.</li><li>Completa curso, asignatura y computadores.</li><li>Envía la solicitud en la app y formalízala por correo institucional, como exige el reglamento.</li></ol><p class="mt-2">La app no confirma la reserva: espera la respuesta del Encargado de Enlaces desde el correo institucional.</p></div>
+ <div class="${card} mb-3 text-sm"><b>¿Cómo reservar?</b><ol class="mt-1 list-decimal space-y-1 pl-5"><li>Elige un día y un inicio libre según los horarios del Excel.</li><li>Cada solicitud dura 2 horas desde el inicio elegido y bloquea los tramos que se crucen con ese horario.</li><li>Completa curso, asignatura y computadores; luego revisa el estado en «Mis reservas».</li></ol><p class="mt-2">Solo se permiten inicios que completen las 2 horas antes del cierre de las 15:25. La reserva se confirma cuando el Encargado la aprueba.</p></div>
  <details class="${card} mb-3"><summary class="flex items-center justify-between gap-2 font-semibold text-slate-800 dark:text-slate-100">Checklist del docente para la clase <span aria-hidden="true" class="text-indigo-600">⌄</span></summary>
   <div class="mt-2 space-y-3 text-sm">
    <div class="rounded-xl bg-sky-50 p-3 text-sky-950 dark:bg-sky-900/30 dark:text-sky-100"><b>Antes de empezar</b><ul class="mt-1 list-disc space-y-1 pl-5"><li>Ingresa con autorización del Encargado o en presencia del docente responsable.</li><li>Registra la sesión en la Bitácora de uso de Recursos Enlaces al inicio.</li><li>Permanece en la sala y supervisa activamente a los estudiantes.</li><li>Respeta el aforo: máximo 35 estudiantes y 40 personas en total; mantén despejadas las vías de evacuación.</li></ul></div>
    <div class="rounded-xl bg-emerald-50 p-3 text-emerald-950 dark:bg-emerald-900/30 dark:text-emerald-100"><b>Durante la clase</b><ul class="mt-1 list-disc space-y-1 pl-5"><li>No se permite comer ni beber; los estudiantes deben ingresar con las manos limpias.</li><li>No se deben instalar programas ni conectar USB/dispositivos externos sin revisión del Encargado.</li><li>No se deben desconectar, apagar o reiniciar equipos sin autorización. No manipules tableros eléctricos, enchufes, canaletas ni cableado.</li><li>Usa solo sitios y recursos de la planificación. Fotos, grabaciones y cámaras requieren instrucción explícita del docente.</li><li>Protege la privacidad: no compartas credenciales ni accedas a archivos o cuentas de otras personas; no se permite el ciberacoso ni la suplantación.</li></ul></div>
-   <div class="rounded-xl bg-amber-50 p-3 text-amber-950 dark:bg-amber-900/30 dark:text-amber-100"><b>Al terminar o ante un problema</b><ul class="mt-1 list-disc space-y-1 pl-5"><li>Indica a los estudiantes cerrar sus cuentas, dejar la pantalla inicial, ordenar la silla y limpiar el puesto.</li><li>Informa a la brevedad cualquier falla, daño o incidencia al Encargado y deja registro.</li><li>Si no usarás la sala, avisa cuanto antes al correo institucional.</li></ul></div>
+   <div class="rounded-xl bg-amber-50 p-3 text-amber-950 dark:bg-amber-900/30 dark:text-amber-100"><b>Al terminar o ante un problema</b><ul class="mt-1 list-disc space-y-1 pl-5"><li>Indica a los estudiantes cerrar sus cuentas, dejar la pantalla inicial, ordenar la silla y limpiar el puesto.</li><li>Informa a la brevedad cualquier falla, daño o incidencia al Encargado y deja registro.</li><li>Si no usarás la sala, avisa cuanto antes al Encargado.</li></ul></div>
    <p class="text-xs text-slate-600 dark:text-slate-300">Tablets y notebooks: solicitar con 5 días hábiles de anticipación. Instalación o prueba de software: solicitar con 10 días hábiles.</p>
-   <a href="mailto:enlaces@escuelasantafilomena.cl" class="inline-flex min-h-11 max-w-full break-all items-center rounded-xl bg-indigo-100 px-3 font-semibold text-indigo-800 underline dark:bg-indigo-900/50 dark:text-indigo-100">✉️ enlaces@escuelasantafilomena.cl</a>
   </div>
  </details>
  <div class="mb-2 flex items-center justify-between"><button data-sem="-1" aria-label="Semana anterior" class="h-10 w-10 rounded-full bg-white text-xl ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">‹</button><b class="text-sm">${fCorta(a)} – ${fCorta(z)}</b><button data-sem="1" aria-label="Semana siguiente" class="h-10 w-10 rounded-full bg-white text-xl ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">›</button></div>
@@ -435,8 +453,19 @@ function vAgenda(){
 function vHorario(){
  const semanaActual=HORARIO_NOVIEMBRE.findIndex(s=>HOY>=s.desde&&HOY<=s.hasta);
  const semanaInicial=semanaActual>=0?semanaActual:HORARIO_NOVIEMBRE.findIndex(s=>s.desde>HOY);
+ const reservas=reservasHorario().filter(r=>r.f>=HOY);
+ const listaReservas=reservas.map(r=>`<div class="${card} flex items-center justify-between gap-3"><div class="min-w-0"><div class="font-semibold capitalize">${esc(fLarga(r.f))}</div><div class="text-sm text-slate-600 dark:text-slate-300">Bloque ${r.b} · ${esc(horaReserva(r))} · ${esc(duracionReserva(r))}</div></div><div class="flex shrink-0 flex-col items-end gap-1">${r.aprobada?badge("confirmada"):""}${r.pendiente?badge("pendiente"):""}</div></div>`).join("");
  return`<h2 class="mb-1 text-lg font-semibold">Horario de uso de la Sala de Enlaces</h2>
- <p class="mb-3 text-sm text-slate-600 dark:text-slate-300">Horario de noviembre de 2026, según la planilla compartida. Vista informativa: no cambia las reservas ni la disponibilidad.</p>
+ <div class="${card} mb-4 space-y-3">
+  <div><h3 class="font-semibold">Reservas de la sala</h3><p class="text-sm text-slate-600 dark:text-slate-300">Las reservas duran 2 horas desde la hora de inicio, según los tramos del Excel. Las pendientes se muestran, pero solo las aprobadas bloquean el horario. Se actualiza al entrar aquí y cada minuto.</p></div>
+  <button id="refreshSchedule" class="w-full rounded-xl bg-indigo-600 py-2.5 font-semibold text-white" ${availabilityLoading?"disabled":""}>${availabilityLoading?"Actualizando…":"↻ Actualizar horario"}</button>
+  ${availabilityError?`<p role="alert" class="text-sm text-rose-700 dark:text-rose-300">${esc(availabilityError)}</p>`:""}
+  ${availabilityLoading?`<p role="status" class="text-sm text-slate-500">Consultando reservas…</p>`:""}
+  ${!availabilityError&&!availabilityLoading&&!enRangoDisponibilidad(HOY)?`<p role="status" class="text-sm text-slate-500">La disponibilidad todavía no está confirmada.</p>`:""}
+  <div class="space-y-2">${listaReservas||(!availabilityLoading&&!availabilityError?`<p class="text-sm text-slate-600 dark:text-slate-300">No hay reservas solicitadas o aprobadas en los próximos 45 días.</p>`:"")}</div>
+ </div>
+ <h3 class="mb-1 text-base font-semibold">Horario de uso según la planilla</h3>
+ <p class="mb-3 text-sm text-slate-600 dark:text-slate-300">Horario docente de noviembre de 2026. Las reservas solicitadas y aprobadas aparecen en la sección anterior.</p>
  <div class="space-y-3">${HORARIO_NOVIEMBRE.map((semana,i)=>`<details class="${card}" ${i===semanaInicial?"open":""}>
   <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-semibold"><span>Semana ${esc(semana.titulo)}</span><span class="text-xs font-normal text-slate-500">${semana.dias.length} ${semana.dias.length===1?"día":"días"}</span></summary>
   <div class="mt-3 overflow-x-auto rounded-xl ring-1 ring-slate-200 dark:ring-slate-700">
@@ -455,26 +484,27 @@ function vMis(){
  const prox=mis.filter(r=>r.f>=HOY&&r.est!=="cancelada"&&r.est!=="completada");
  const card1=r=>{
   const puedeCerrar=r.est==="confirmada"&&r.f<=HOY&&!r.cierre;
-  return`<div class="${card}"><div class="flex items-start justify-between gap-2"><div><div class="text-sm font-semibold capitalize">${fLarga(r.f)}</div><div class="text-xs text-slate-500 dark:text-slate-400">Bloque ${r.b} (${BL[r.b-1][0]}) · ${esc(r.curso)} · ${r.pcs} PCs</div></div>${badge(r.est)}</div>
+  return`<div class="${card}"><div class="flex items-start justify-between gap-2"><div><div class="text-sm font-semibold capitalize">${fLarga(r.f)}</div><div class="text-xs text-slate-500 dark:text-slate-400">Bloque ${r.b} (${esc(horaReserva(r))}; ${esc(duracionReserva(r))}) · ${esc(r.curso)} · ${r.pcs} PCs</div></div>${badge(r.est)}</div>
   ${r.esp?`<div class="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-900/30 dark:text-amber-100">⚡ <b>Solicitud de excepción:</b> ${esc(r.just)}</div>`:""}
   ${r.respuesta?`<p class="mt-2 rounded-lg bg-slate-50 p-2 text-sm text-slate-700 dark:bg-slate-700 dark:text-slate-100"><b>Respuesta del encargado:</b> ${esc(r.respuesta)}</p>`:""}
+  ${r.est==="pendiente"?`<button data-refresh-pending type="button" class="mt-3 w-full rounded-xl border border-indigo-600 py-2.5 font-semibold text-indigo-700 disabled:opacity-60 dark:text-indigo-300" ${mineLoading?"disabled":""}>${mineLoading?"Actualizando…":"↻ Actualizar estado"}</button>`:""}
   ${puedeCerrar?`<button data-cierre="${r.id}" class="mt-3 w-full rounded-xl bg-indigo-600 py-3 text-base font-semibold text-white">📝 Registrar cierre en este teléfono</button>`:""}
   ${r.cierre?`<div class="mt-2 text-sm text-emerald-700 dark:text-emerald-300">✓ Cierre guardado en este teléfono</div>`:""}</div>`};
- return`<div class="${card} mb-4 space-y-2 text-sm"><b>Estado sincronizado</b><p>Las reservas se consultan desde tu cuenta institucional. La app actualiza los cambios del encargado al abrir esta sección o al tocar “Actualizar”.</p><p>Para cancelar una reserva o informar un cierre, comunícate directamente con el Encargado de Enlaces.</p><button id="refreshMine" class="w-full rounded-xl bg-indigo-600 py-2.5 font-semibold text-white" ${mineLoading?"disabled":""}>${mineLoading?"Actualizando…":"↻ Actualizar reservas"}</button>${mineError?`<p role="alert" class="text-rose-700 dark:text-rose-300">${esc(mineError)}</p>`:""}</div><h2 class="mb-2 text-lg font-semibold">Próximas</h2><div class="mb-5 space-y-2">${prox.length?prox.map(card1).join(""):mineLoading?`<p role="status" class="py-4 text-center text-base">Cargando tus reservas…</p>`:`<p class="py-4 text-center text-base text-slate-600 dark:text-slate-300">Aún no tienes reservas próximas.</p>`}</div>
+ return`<div class="${card} mb-4 space-y-2 text-sm"><b>Estado sincronizado</b><p>Las reservas se consultan con tu nombre y apellido. La app actualiza los cambios del Encargado al abrir esta sección o al tocar «Actualizar».</p><p>Para cancelar una reserva o informar un cierre, comunícate directamente con el Encargado de Enlaces.</p><button id="refreshMine" class="w-full rounded-xl bg-indigo-600 py-2.5 font-semibold text-white" ${mineLoading?"disabled":""}>${mineLoading?"Actualizando…":"↻ Actualizar reservas"}</button>${mineError?`<p role="alert" class="text-rose-700 dark:text-rose-300">${esc(mineError)}</p>`:""}</div><h2 class="mb-2 text-lg font-semibold">Próximas</h2><div class="mb-5 space-y-2">${prox.length?prox.map(card1).join(""):mineLoading?`<p role="status" class="py-4 text-center text-base">Cargando tus reservas…</p>`:`<p class="py-4 text-center text-base text-slate-600 dark:text-slate-300">Aún no tienes reservas próximas.</p>`}</div>
  <h2 class="mb-2 text-lg font-semibold">Historial</h2><div class="space-y-2">${mis.filter(r=>!prox.includes(r)).map(card1).join("")||`<p class="text-base text-slate-600 dark:text-slate-300">Aún no hay historial.</p>`}</div>`;
 }
 
 function vAdmin(){
  const cards=adminReservations.map(r=>`<article class="${card} space-y-2">
-  <div class="flex items-start justify-between gap-2"><div><h3 class="font-semibold">${esc(r.nombre)}</h3><p class="break-all text-xs text-slate-500">${esc(r.email)}</p></div>${badge("pendiente")}</div>
-  <p class="text-sm capitalize">${esc(fLarga(r.f))} · Bloque ${r.b} (${BL[r.b-1]?.[0]||"hora no disponible"})</p>
+  <div class="flex items-start justify-between gap-2"><div><h3 class="font-semibold">${esc(r.nombre)}</h3></div>${badge("pendiente")}</div>
+  <p class="text-sm capitalize">${esc(fLarga(r.f))} · Bloque ${r.b} (${esc(horaReserva(r))}; ${esc(duracionReserva(r))})</p>
   <p class="text-sm">${esc(r.curso)} · ${esc(r.asig)} · ${r.pcs} computadores</p>
   ${r.esp?`<p class="rounded-lg bg-amber-50 p-2 text-sm text-amber-900 dark:bg-amber-900/30 dark:text-amber-100"><b>Solicitud especial:</b> ${esc(r.just)}</p>`:""}
   <label for="motivo-${esc(r.id)}" class="block text-sm font-medium">Motivo de rechazo (obligatorio al rechazar)</label>
   <textarea id="motivo-${esc(r.id)}" data-motivo="${esc(r.id)}" rows="2" maxlength="500" class="${inp}" placeholder="Explica brevemente la decisión"></textarea>
   <div class="grid grid-cols-2 gap-2"><button data-adminestado="APROBADA" data-adminid="${esc(r.id)}" class="rounded-xl bg-emerald-600 py-2.5 font-semibold text-white">Aceptar</button><button data-adminestado="RECHAZADA" data-adminid="${esc(r.id)}" class="rounded-xl bg-rose-600 py-2.5 font-semibold text-white">Rechazar</button></div>
  </article>`).join("");
- return`<h2 class="mb-1 text-lg font-semibold">Solicitudes de reserva</h2><p class="mb-3 text-sm text-slate-600 dark:text-slate-300">Solo la cuenta encargada puede ver y cambiar estas solicitudes. Al aceptar o rechazar, el profesor recibe un correo.</p>
+ return`<h2 class="mb-1 text-lg font-semibold">Solicitudes de reserva</h2><p class="mb-3 text-sm text-slate-600 dark:text-slate-300">Solo la cuenta encargada puede ver y cambiar estas solicitudes. Cada profesor podrá revisar el resultado en «Mis reservas».</p>
  <div class="${card} mb-3 space-y-2"><button id="refreshAdmin" class="w-full rounded-xl bg-indigo-600 py-2.5 font-semibold text-white" ${adminLoading?"disabled":""}>${adminLoading?"Actualizando…":"↻ Actualizar solicitudes"}</button>${adminError?`<p role="alert" class="text-sm text-rose-700 dark:text-rose-300">${esc(adminError)}</p>`:""}</div>
  <div class="space-y-3">${cards||(adminLoading?`<p role="status" class="py-4 text-center">Cargando solicitudes…</p>`:`<p class="py-4 text-center text-slate-600 dark:text-slate-300">No hay solicitudes pendientes.</p>`)}</div>`;
 }
@@ -520,18 +550,18 @@ function sheetRes(){
  const ds=semDias(fm.sem);
  const sel=ds.map(d=>{const dis=d.f<HOY||!esHabil(d.f);return`<button data-fd="${d.f}" ${dis?"disabled":""} class="min-w-[3.2rem] flex-1 rounded-xl py-2 text-sm ${d.f===fm.f?"bg-indigo-600 text-white":"bg-slate-100 dark:bg-slate-800"} ${dis?"opacity-40":""}">${d.n}<br><b>${d.num}</b>${!dis&&d.f<MIN?`<div class="text-[10px] leading-none">⚡</div>`:""}</button>`}).join("");
  const disponibilidadLista=enRangoDisponibilidad(fm.f);
- const bl=BL.map((b,i)=>{const bad=!disponibilidadLista||ocupado(fm.f,i+1)||bloquePasado(fm.f,i);return`<button data-fb="${i+1}" ${bad?"disabled":""} class="rounded-xl py-2 text-xs ${fm.b===i+1?"bg-indigo-600 text-white":"bg-slate-100 dark:bg-slate-800"} ${bad?"line-through opacity-40":""}"><b class="text-sm">B${i+1}</b><br>${b[0]}</button>`}).join("");
+ const bl=BL.map((b,i)=>{const noCabe=!bloquePermiteReserva(i+1),bad=!disponibilidadLista||ocupado(fm.f,i+1)||bloquePasado(fm.f,i)||noCabe;return`<button data-fb="${i+1}" ${bad?"disabled":""} aria-label="Bloque ${i+1}, ${b[0]} a ${b[1]}${noCabe?", no permite reservar 2 horas antes del cierre":""}" class="rounded-xl py-2 text-xs ${fm.b===i+1?"bg-indigo-600 text-white":"bg-slate-100 dark:bg-slate-800"} ${bad?"line-through opacity-40":""}"><b class="text-sm">B${i+1}</b><br>${b[0]}–${b[1]}${noCabe?`<br><span class="text-[10px]">No caben 2 h</span>`:""}</button>`}).join("");
  const fueraPlazo=fm.f<MIN;
  $("#sh").innerHTML=`${grip}
  <div class="mb-3 flex items-center justify-between"><h2 class="text-lg font-semibold">Nueva reserva</h2><button data-x aria-label="Cerrar" class="text-2xl leading-none text-slate-500">×</button></div>
  <div class="mb-3">${avisoPlazo()}</div>
- <p class="mb-3 rounded-xl bg-indigo-50 p-3 text-base text-indigo-900 dark:bg-indigo-900/30 dark:text-indigo-100">Elige un día y un horario libre. Completa el curso y la asignatura; después pulsa <b>Solicitar reserva</b>. La solicitud queda pendiente hasta que el Encargado la revise.</p>
+ <p class="mb-3 rounded-xl bg-indigo-50 p-3 text-base text-indigo-900 dark:bg-indigo-900/30 dark:text-indigo-100">Elige un día y un inicio libre según los horarios del Excel. Cada reserva cubre 2 horas desde ese inicio; no se puede comenzar si la reserva termina después del cierre de las 15:25.</p>
  <div class="mb-1 flex items-center justify-between text-xs font-medium text-slate-500"><span>Día</span><span class="flex items-center gap-1"><button data-fsem="-1" aria-label="Semana anterior" class="h-8 w-8 rounded-full bg-slate-100 text-lg dark:bg-slate-800">‹</button><span>${fCorta(ds[0].f)} – ${fCorta(ds[4].f)}</span><button data-fsem="1" aria-label="Semana siguiente" class="h-8 w-8 rounded-full bg-slate-100 text-lg dark:bg-slate-800">›</button></span></div>
  <div class="mb-1 flex gap-1.5">${sel}</div>
  <div class="mb-3 text-[11px] text-slate-500">⚡ = dentro del plazo reglamentario de ${PLAZO} días hábiles; una solicitud especial no garantiza autorización.</div>
- ${fueraPlazo&&!fm.esp?`<div class="mb-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-900/30 dark:text-rose-100">Esta fecha no cumple los ${PLAZO} días hábiles. Elige desde el <b class="capitalize">${fLarga(MIN)}</b>. Si necesitas solicitar una excepción, pide autorización por correo al Encargado; marcar un caso especial en la app no confirma la reserva.<button data-espon class="mt-2 block w-full rounded-lg bg-rose-600 py-2 text-sm font-semibold text-white">⚡ Solicitar evaluación especial</button></div>`:""}
+ ${fueraPlazo&&!fm.esp?`<div class="mb-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-900/30 dark:text-rose-100">Esta fecha no cumple los ${PLAZO} días hábiles. Elige desde el <b class="capitalize">${fLarga(MIN)}</b>. Si necesitas solicitar una excepción, consulta al Encargado; marcar un caso especial en la app no confirma la reserva.<button data-espon class="mt-2 block w-full rounded-lg bg-rose-600 py-2 text-sm font-semibold text-white">⚡ Solicitar evaluación especial</button></div>`:""}
  ${!disponibilidadLista?`<div role="status" class="mb-2 rounded-xl ${availabilityError?"bg-rose-50 text-rose-800 dark:bg-rose-900/30 dark:text-rose-100":"bg-indigo-50 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-100"} p-2 text-xs">${availabilityError?`${esc(availabilityError)} <button id="retryAvailability" class="font-semibold underline">Reintentar</button>`:availabilityLoading?"Consultando disponibilidad…":""}</div>`:""}
- <div class="mb-1 text-xs font-medium text-slate-500">Bloque</div><div class="mb-3 grid grid-cols-4 gap-1.5">${bl}</div>
+ <div class="mb-1 text-xs font-medium text-slate-500">Inicio de la reserva (duración: 2 horas)</div><div class="mb-3 grid grid-cols-4 gap-1.5">${bl}</div>
  <div class="mb-3 grid grid-cols-2 gap-3"><div><div class="mb-1 text-xs font-medium text-slate-500">Computadores</div><div class="flex items-center justify-between rounded-xl bg-slate-100 px-2 py-1.5 dark:bg-slate-800"><button data-pc="-1" aria-label="Quitar un computador" class="h-10 w-10 text-2xl">−</button><b class="text-lg">${fm.pcs}</b><button data-pc="1" aria-label="Agregar un computador" class="h-10 w-10 text-2xl">＋</button></div></div>
  <div><div class="mb-1 text-xs font-medium text-slate-500">Curso</div> <input id="curso" aria-label="Curso" type="text" placeholder="Ejemplo: 5°B" value="${esc(fm.curso||"")}" class="${inp} !h-[3.25rem]"></div></div>
  <input id="asig" aria-label="Asignatura" type="text" placeholder="Ejemplo: Tecnología" value="${esc(fm.asig||"")}" class="${inp} mb-3">
@@ -540,7 +570,7 @@ function sheetRes(){
  ${fm.esp?`<div class="mb-3 space-y-2 rounded-xl border-2 border-amber-400 p-3">
   <div class="text-sm font-semibold">Justifica el motivo (obligatorio)</div>
   <textarea id="just" aria-label="Motivo de la solicitud especial" rows="3" placeholder="Explica por qué solicitas una excepción" class="${inp}">${esc(fm.just||"")}</textarea>
-  <div class="text-xs text-amber-900 dark:text-amber-100">⚠️ Esta opción no está prevista como excepción en el reglamento y no autoriza la reserva. Solicita evaluación por correo institucional; cualquier uso requiere confirmación del Encargado de Enlaces.</div></div>`:""}
+  <div class="text-xs text-amber-900 dark:text-amber-100">⚠️ Esta opción no está prevista como excepción en el reglamento y no autoriza la reserva. Solicita evaluación al Encargado; cualquier uso requiere su confirmación.</div></div>`:""}
  <label class="mb-2 flex items-center gap-2 text-sm"><input id="chF" type="checkbox" ${fm.falla?"checked":""} class="h-5 w-5"> Reportar una falla de equipo ahora</label>
  ${fm.falla?`<div class="${card} mb-2">${bloqueFalla("rf")}</div>`:""}
  <div id="err" role="alert" class="my-2 min-h-[1.25rem] text-sm text-rose-600"></div>
@@ -588,19 +618,17 @@ document.addEventListener("click",async e=>{
  if(e.target.id==="ov")return cerrar();
  const t=e.target.closest("button");if(!t)return;const d=t.dataset,id=t.id;
  if("font" in d){ajustarTexto(+d.font);return}
- if(id==="out"){st.logged=false;USER=null;ME="";fm={};loginStep="email";loginEmail="";loginNombre="";loginCode="";loginError="";loginNotice="";cerrar();render()}
- else if(id==="sendLoginCode")await solicitarCodigoLogin(false)
- else if(id==="resendLoginCode")await solicitarCodigoLogin(true)
- else if(id==="verifyLoginCode")await verificarCodigoLogin()
- else if(id==="changeLoginEmail"){loginStep="email";loginCode="";loginError="";loginNotice="";render()}
+ if(id==="out"){st.logged=false;USER=null;ME="";fm={};loginNombre="";loginError="";cerrar();render()}
+ else if(id==="enterNameLogin")await iniciarSesionNombre()
+ else if(id==="refreshSchedule"){const request=Promise.all([cargarDisponibilidad(HOY,45),cargarMisReservas()]);render();await request;if(st.tab==="horario")render()}
  else if(id==="retryAvailability"){const f=fm.f||st.dia,request=cargarDisponibilidad(f);if($("#ov").classList.contains("hidden"))render();else sheetRes();await request;if($("#ov").classList.contains("hidden"))render();else sheetRes()}
  else if(d.t){
   if(d.t==="admin"&&!esAdmin())return;
   st.tab=d.t;fm={};if(d.t==="fallas")fm.incidencias=[{}];
-  const carga=d.t==="mis"?cargarMisReservas():d.t==="admin"?cargarReservasAdmin():null;
+  const carga=d.t==="mis"?cargarMisReservas():d.t==="admin"?cargarReservasAdmin():d.t==="horario"?Promise.all([cargarDisponibilidad(HOY,45),cargarMisReservas()]):null;
   render();scrollTo(0,0);if(carga)carga.then(()=>{if(st.tab===d.t)render()});
  }
- else if(id==="refreshMine"){const carga=cargarMisReservas();render();await carga;render()}
+ else if(id==="refreshMine"||"refreshPending" in d){const carga=cargarMisReservas();render();await carga;if(st.tab==="mis")render()}
  else if(id==="refreshAdmin"){const carga=cargarReservasAdmin();render();await carga;render()}
  else if(d.adminestado){if(!esAdmin())return;await cambiarEstadoReserva(d.adminid,d.adminestado)}
  else if(d.dia){st.dia=d.dia;const request=ensureAvailability(st.dia);render();request.then(()=>{if(st.tab==="agenda")render()})}
@@ -639,6 +667,7 @@ document.addEventListener("click",async e=>{
   guardaCampos();const err=$("#err"),curso=(fm.curso||"").trim(),asig=(fm.asig||"").trim();
   if(!esHabil(fm.f))return err.textContent="Elige un día hábil.";
   if(!fm.b)return err.textContent="Elige un bloque.";
+  if(!bloquePermiteReserva(fm.b))return err.textContent="Ese inicio no permite completar 2 horas antes del cierre de la sala a las 15:25.";
   if(!Number.isInteger(fm.pcs)||fm.pcs<1||fm.pcs>30)return err.textContent="La cantidad de computadores debe estar entre 1 y 30.";
   if(!curso||!asig)return err.textContent="Completa curso y asignatura.";
   if(!enRangoDisponibilidad(fm.f)){err.textContent=availabilityError||"Confirma la disponibilidad antes de enviar.";const request=ensureAvailability(fm.f);request.then(()=>{if(!$("#ov").classList.contains("hidden"))sheetRes()});return}
@@ -651,11 +680,11 @@ document.addEventListener("click",async e=>{
   const p={fecha:fm.f,bloque:fm.b,pcs:fm.pcs,curso,asignatura:asig,casoEspecial:esp,justificacion:esp?just:"",observacion:(fm.obs||"").trim(),incidencias:inc};
   const data=await enviarSolicitud("RESERVA",p,t,err,esp?"Enviar solicitud especial":"Solicitar reserva");
   if(!data)return;
-  const reserva={id:++DB.id,backendId:data.id,f:fm.f,b:fm.b,doc:USER.nombre,e:ME,curso,asig,pcs:fm.pcs,est:"pendiente",cierre:false,esp,just:esp?just:""};
-  RS().push(reserva);const guardadaLocalmente=guardar();occupiedRemote.add(`${fm.f}:${fm.b}`);lastRequestId=data.id;
+  const reserva={id:++DB.id,backendId:data.id,f:fm.f,b:fm.b,horaInicio:BL[fm.b-1][0],horaFin:horaFinReserva(fm.b),doc:USER.nombre,e:ME,curso,asig,pcs:fm.pcs,est:"pendiente",cierre:false,esp,just:esp?just:""};
+  RS().push(reserva);const guardadaLocalmente=guardar();bloquesAfectadosReserva(fm.b).forEach(b=>pendingRemote.add(`${fm.f}:${b}`));lastRequestId=data.id;
   const especial=esp;
   st.dia=fm.f;st.sem=semDe(fm.f);fm={};render();
-  confirma(especial?"Solicitud especial enviada":"Solicitud enviada",`Solicitud enviada correctamente.${data.plazo?` Plazo: ${esc(data.plazo)}.`:""}${guardadaLocalmente?"":" El servidor la recibió, pero no se pudo guardar en este teléfono. Anota el ID de solicitud."}`,lastRequestId);
+  confirma(especial?"Solicitud especial enviada":"Solicitud enviada",`Solicitud enviada correctamente. Horario: ${esc(horaReserva(reserva))} (${esc(duracionReserva(reserva))}).${data.plazo?` Plazo: ${esc(data.plazo)}.`:""}${guardadaLocalmente?"":" El servidor la recibió, pero no se pudo guardar en este teléfono. Anota el ID de solicitud."}`,lastRequestId);
  }
  else if("envc" in d){
   guardaCampos();const err=$("#err");
@@ -674,6 +703,7 @@ setInterval(async()=>{
  if(document.hidden||!st.logged)return;
  if(st.tab==="mis"){await cargarMisReservas();if(st.logged&&st.tab==="mis")render()}
  else if(st.tab==="admin"&&esAdmin()){await cargarReservasAdmin();if(st.logged&&st.tab==="admin")render()}
+ else if(st.tab==="horario"){await Promise.all([cargarDisponibilidad(HOY,45),cargarMisReservas()]);if(st.logged&&st.tab==="horario")render()}
 },60000);
 
 /* ═════════ Instalación PWA ═════════ */
