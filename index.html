@@ -24,6 +24,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 summary{min-height:44px;cursor:pointer}
 @media (prefers-color-scheme:dark){body{background:#0f172a;color-scheme:dark}}
 .sheet{transition:transform .25s ease}
+.notifications-panel{position:fixed;top:calc(env(safe-area-inset-top,0px) + 4.5rem);left:50%;right:auto;width:min(calc(100vw - 2rem),24rem);max-height:min(70dvh,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 7rem));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;transform:translateX(-50%)}
+@supports not (height:100dvh){.notifications-panel{max-height:70vh}}
 button{transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease}
 button:active{transform:scale(.97)}
 .page-enter{animation:page-enter .28s ease-out both}
@@ -247,13 +249,16 @@ function syncReservationNotifications(reservations){
   if(!id)return;
   const current=reservationNotificationSnapshot(reservation),previous=snapshots[id];
   if(notificationStore.initialized&&previous){
-   if(previous.status!==current.status){
+   const statusChanged=previous.status!==current.status;
+   if(statusChanged){
     const title=current.status==="confirmada"?"Reserva aprobada":current.status==="rechazada"?"Reserva rechazada":current.status==="cancelada"?"Reserva cancelada":"Estado de reserva actualizado";
     const status=current.status==="confirmada"?"aprobada":current.status;
     addNotification({id:`estado:${id}:${previous.status}:${current.status}:${current.response}`,reservaId:id,tipo:"cambio",title,message:`${reservationNotificationSummary(reservation)}. Tu solicitud ahora está ${status}.${current.response?`\n${current.response}`:""}`});
-   }else if(previous.details!==current.details){
+   }
+   if(previous.details!==current.details){
     addNotification({id:`detalles:${id}:${current.details}`,reservaId:id,tipo:"cambio",title:"Reserva modificada",message:`Se actualizaron los datos de tu reserva: ${reservationNotificationSummary(reservation)}.`});
-   }else if(previous.response!==current.response&&current.response){
+   }
+   if(previous.response!==current.response&&current.response&&!statusChanged){
     addNotification({id:`respuesta:${id}:${current.response}`,reservaId:id,tipo:"cambio",title:"Nueva observación de tu reserva",message:current.response});
    }
   }
@@ -281,14 +286,14 @@ function renderNotifications(){
  toggle.setAttribute("aria-label",unread?`Notificaciones, ${unread} sin leer`:"Notificaciones");
  empty.hidden=notificationStore.notifications.length>0;
  mark.disabled=unread===0;mark.classList.toggle("opacity-50",unread===0);
- status.textContent=notificationSyncError||"Los avisos se actualizan al usar la app. No son notificaciones push.";
+ status.textContent=notificationSyncError||"Se actualizan al sincronizar tus reservas. Mantén la app abierta; no son notificaciones push.";
  list.replaceChildren();
  notificationStore.notifications.forEach(notification=>{
   const item=document.createElement("li"),title=document.createElement("h3"),message=document.createElement("p"),time=document.createElement("time");
-  item.className=`rounded-xl border p-3 ${notification.read?"border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800":"border-indigo-200 bg-indigo-50 dark:border-indigo-800 dark:bg-indigo-950/40"}`;
-  title.className="text-sm font-semibold";title.textContent=notification.title;
-  message.className="mt-1 whitespace-pre-line text-sm text-slate-600 dark:text-slate-300";message.textContent=notification.message;
-  time.className="mt-2 block text-xs text-slate-500";
+  item.className=`rounded-xl border p-4 ${notification.read?"border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800":"border-indigo-200 bg-indigo-50 dark:border-indigo-800 dark:bg-indigo-950/40"}`;
+  title.className="text-base font-semibold leading-snug";title.textContent=notification.title;
+  message.className="mt-2 break-words whitespace-pre-line text-base leading-relaxed text-slate-700 dark:text-slate-200";message.textContent=notification.message;
+  time.className="mt-3 block text-sm text-slate-500 dark:text-slate-400";
   const createdAt=new Date(notification.createdAt);
   time.textContent=Number.isNaN(createdAt.getTime())?"":new Intl.DateTimeFormat("es-CL",{dateStyle:"short",timeStyle:"short"}).format(createdAt);
   item.append(title,message,time);list.append(item);
@@ -320,6 +325,9 @@ document.addEventListener("click",async event=>{
  if(target.closest("#notification-mark-all")){
   notificationStore.notifications=notificationStore.notifications.map(item=>({...item,read:true}));
   saveNotificationStore();renderNotifications();return;
+ }
+ if(target.closest("#notification-close")){
+  panel.hidden=true;$("#notification-toggle")?.setAttribute("aria-expanded","false");$("#notification-toggle")?.focus();return;
  }
  if(panel&&!panel.hidden&&!target.closest("#notifications-panel")){
   panel.hidden=true;$("#notification-toggle")?.setAttribute("aria-expanded","false");
@@ -709,10 +717,10 @@ function shell(c){
   <div class="min-w-0 flex-1"><div class="truncate text-base font-semibold">Hola, ${esc(USER.nombre.split(" ")[0])} 👋</div><div class="truncate text-sm text-indigo-200">Sala de Enlaces</div></div>
   <div class="relative">
    <button id="notification-toggle" type="button" aria-expanded="false" aria-controls="notifications-panel" aria-label="Notificaciones" class="relative rounded-lg bg-indigo-800 p-2 text-xl" title="Notificaciones">🔔<span id="notification-count" hidden class="absolute -right-1 -top-1 min-w-5 rounded-full bg-rose-500 px-1 text-xs font-bold leading-5 text-white"></span></button>
-   <section id="notifications-panel" hidden aria-labelledby="notifications-title" class="absolute right-0 top-full z-50 mt-2 max-h-[70vh] w-[min(90vw,24rem)] overflow-y-auto rounded-2xl bg-white p-3 text-slate-800 shadow-xl ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-700">
-    <div class="mb-2 flex items-center justify-between gap-2"><h2 id="notifications-title" class="font-semibold">Notificaciones</h2><button id="notification-mark-all" type="button" class="min-h-9 rounded-lg px-2 text-xs font-semibold text-indigo-700 dark:text-indigo-300">Marcar leídas</button></div>
-    <p id="notifications-status" role="status" class="mb-2 text-xs text-slate-500 dark:text-slate-400"></p>
-    <p id="notifications-empty" class="rounded-xl bg-slate-50 p-3 text-center text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">Todavía no tienes avisos.</p>
+   <section id="notifications-panel" hidden aria-labelledby="notifications-title" class="notifications-panel z-50 rounded-2xl bg-white p-4 text-slate-800 shadow-xl ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-700">
+    <div class="sticky top-0 z-10 -mx-4 -mt-4 mb-3 flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900"><h2 id="notifications-title" class="text-lg font-semibold">Notificaciones</h2><div class="flex shrink-0 items-center gap-1"><button id="notification-mark-all" type="button" class="min-h-11 rounded-lg px-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50 dark:text-indigo-300 dark:hover:bg-slate-800">Marcar leídas</button><button id="notification-close" type="button" aria-label="Cerrar notificaciones" class="min-h-11 min-w-11 rounded-full text-2xl leading-none text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">×</button></div></div>
+    <p id="notifications-status" role="status" class="mb-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300"></p>
+    <p id="notifications-empty" class="rounded-xl bg-slate-50 p-4 text-center text-base text-slate-700 dark:bg-slate-800 dark:text-slate-200">Todavía no tienes avisos.</p>
     <ul id="notifications-list" aria-live="polite" class="space-y-2"></ul>
    </section>
   </div>
