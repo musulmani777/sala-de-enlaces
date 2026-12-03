@@ -186,6 +186,152 @@ const bloquePasado=(f,i)=>{if(f<HOY)return true;if(f>HOY)return false;const n=ne
 const iniciales=n=>n.split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase();
 function toast(t){const x=$("#toast");x.textContent=t;x.classList.remove("hidden");setTimeout(()=>x.classList.add("hidden"),2400)}
 
+/* Notificaciones locales */
+const NOTIFICATION_STORAGE_PREFIX="sala-enlaces-notificaciones:v1:";
+const NOTIFICATION_LIMIT=50;
+let notificationStore={notifications:[],snapshots:{},initialized:false};
+let notificationSyncError="",notificationSession=0;
+function notificationStorageKey(){return `${NOTIFICATION_STORAGE_PREFIX}${encodeURIComponent(ME||"")}`}
+function loadNotificationStore(){
+ notificationStore={notifications:[],snapshots:{},initialized:false};
+ notificationSyncError="";
+ try{
+  const saved=localStorage.getItem(notificationStorageKey());
+  if(!saved)return;
+  const parsed=JSON.parse(saved);
+  if(!parsed||!Array.isArray(parsed.notifications)||!parsed.snapshots||typeof parsed.snapshots!=="object"||Array.isArray(parsed.snapshots))throw new Error("Formato de notificaciones no válido.");
+  notificationStore.notifications=parsed.notifications.filter(n=>n&&typeof n.id==="string"&&typeof n.title==="string"&&typeof n.message==="string"&&typeof n.createdAt==="string").slice(0,NOTIFICATION_LIMIT).map(n=>({...n,read:Boolean(n.read)}));
+  notificationStore.snapshots=parsed.snapshots;
+  notificationStore.initialized=parsed.initialized===true;
+ }catch(error){console.error("No se pudieron cargar las notificaciones:",error);notificationSyncError="No se pudieron leer los avisos guardados en este teléfono."}
+}
+function saveNotificationStore(){
+ try{
+  localStorage.setItem(notificationStorageKey(),JSON.stringify(notificationStore));
+  return true;
+ }catch(error){
+  console.error("No se pudieron guardar las notificaciones:",error);
+  notificationSyncError="No se pudieron guardar los avisos en este teléfono.";
+  return false;
+ }
+}
+function addNotification(notification){
+ if(notificationStore.notifications.some(item=>item.id===notification.id))return;
+ notificationStore.notifications.unshift({...notification,createdAt:new Date().toISOString(),read:false});
+ notificationStore.notifications=notificationStore.notifications.slice(0,NOTIFICATION_LIMIT);
+}
+function notificationDateChile(){
+ const parts=Object.fromEntries(new Intl.DateTimeFormat("en",{timeZone:"America/Santiago",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(part=>[part.type,part.value]));
+ return `${parts.year}-${parts.month}-${parts.day}`;
+}
+function shiftNotificationDate(dateString,offset){
+ const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateString||""));
+ if(!match)return "";
+ const date=new Date(Date.UTC(Number(match[1]),Number(match[2])-1,Number(match[3])+offset));
+ return `${date.getUTCFullYear()}-${String(date.getUTCMonth()+1).padStart(2,"0")}-${String(date.getUTCDate()).padStart(2,"0")}`;
+}
+function reservationNotificationSnapshot(reservation){
+ return{
+  status:String(reservation.est||""),
+  details:JSON.stringify([String(reservation.f||""),Number(reservation.b),String(reservation.curso||""),String(reservation.asig||""),Number(reservation.pcs)]),
+  response:String(reservation.respuesta||"")
+ };
+}
+function reservationNotificationSummary(reservation){
+ return `${fLarga(reservation.f)} · Bloque ${reservation.b} (${horaReserva(reservation)}) · ${reservation.curso||"Sala de Enlaces"}`;
+}
+function syncReservationNotifications(reservations){
+ const today=notificationDateChile(),snapshots={...notificationStore.snapshots};
+ reservations.forEach(reservation=>{
+  const id=String(reservation.backendId||"");
+  if(!id)return;
+  const current=reservationNotificationSnapshot(reservation),previous=snapshots[id];
+  if(notificationStore.initialized&&previous){
+   if(previous.status!==current.status){
+    const title=current.status==="confirmada"?"Reserva aprobada":current.status==="rechazada"?"Reserva rechazada":current.status==="cancelada"?"Reserva cancelada":"Estado de reserva actualizado";
+    const status=current.status==="confirmada"?"aprobada":current.status;
+    addNotification({id:`estado:${id}:${previous.status}:${current.status}:${current.response}`,reservaId:id,tipo:"cambio",title,message:`${reservationNotificationSummary(reservation)}. Tu solicitud ahora está ${status}.${current.response?`\n${current.response}`:""}`});
+   }else if(previous.details!==current.details){
+    addNotification({id:`detalles:${id}:${current.details}`,reservaId:id,tipo:"cambio",title:"Reserva modificada",message:`Se actualizaron los datos de tu reserva: ${reservationNotificationSummary(reservation)}.`});
+   }else if(previous.response!==current.response&&current.response){
+    addNotification({id:`respuesta:${id}:${current.response}`,reservaId:id,tipo:"cambio",title:"Nueva observación de tu reserva",message:current.response});
+   }
+  }
+  snapshots[id]=current;
+  notificationStore.notifications=notificationStore.notifications.filter(item=>item.tipo!=="recordatorio"||item.reservaId!==id||(current.status==="confirmada"&&item.fecha===reservation.f));
+  if(current.status!=="confirmada"||! /^\d{4}-\d{2}-\d{2}$/.test(String(reservation.f||"")))return;
+  const summary=reservationNotificationSummary(reservation);
+  if(today===shiftNotificationDate(reservation.f,-1)){
+   addNotification({id:`recordatorio:${id}:mañana:${reservation.f}`,tipo:"recordatorio",reservaId:id,fecha:reservation.f,title:"Mañana tienes una reserva",message:`Prepárate para tu reserva: ${summary}.`});
+  }
+  if(today===reservation.f){
+   addNotification({id:`recordatorio:${id}:hoy:${reservation.f}`,tipo:"recordatorio",reservaId:id,fecha:reservation.f,title:"Hoy tienes una reserva",message:`Recuerda que hoy tienes: ${summary}.`});
+  }
+ });
+ notificationStore.snapshots=snapshots;
+ notificationStore.initialized=true;
+ saveNotificationStore();
+ renderNotifications();
+}
+function renderNotifications(){
+ const list=$("#notifications-list"),empty=$("#notifications-empty"),count=$("#notification-count"),toggle=$("#notification-toggle"),mark=$("#notification-mark-all"),status=$("#notifications-status");
+ if(!list||!empty||!count||!toggle||!mark||!status)return;
+ const unread=notificationStore.notifications.filter(item=>!item.read).length;
+ count.textContent=unread>99?"99+":String(unread);count.hidden=unread===0;
+ toggle.setAttribute("aria-label",unread?`Notificaciones, ${unread} sin leer`:"Notificaciones");
+ empty.hidden=notificationStore.notifications.length>0;
+ mark.disabled=unread===0;mark.classList.toggle("opacity-50",unread===0);
+ status.textContent=notificationSyncError||"Los avisos se actualizan al usar la app. No son notificaciones push.";
+ list.replaceChildren();
+ notificationStore.notifications.forEach(notification=>{
+  const item=document.createElement("li"),title=document.createElement("h3"),message=document.createElement("p"),time=document.createElement("time");
+  item.className=`rounded-xl border p-3 ${notification.read?"border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800":"border-indigo-200 bg-indigo-50 dark:border-indigo-800 dark:bg-indigo-950/40"}`;
+  title.className="text-sm font-semibold";title.textContent=notification.title;
+  message.className="mt-1 whitespace-pre-line text-sm text-slate-600 dark:text-slate-300";message.textContent=notification.message;
+  time.className="mt-2 block text-xs text-slate-500";
+  const createdAt=new Date(notification.createdAt);
+  time.textContent=Number.isNaN(createdAt.getTime())?"":new Intl.DateTimeFormat("es-CL",{dateStyle:"short",timeStyle:"short"}).format(createdAt);
+  item.append(title,message,time);list.append(item);
+ });
+}
+function activateNotifications(){
+ notificationSession++;
+ loadNotificationStore();
+ renderNotifications();
+}
+function deactivateNotifications(){
+ notificationSession++;
+ notificationStore={notifications:[],snapshots:{},initialized:false};
+ notificationSyncError="";
+}
+document.addEventListener("click",async event=>{
+ const target=event.target instanceof Element?event.target:null;
+ if(!target)return;
+ const toggle=target.closest("#notification-toggle"),panel=$("#notifications-panel");
+ if(toggle&&panel){
+  panel.hidden=!panel.hidden;toggle.setAttribute("aria-expanded",String(!panel.hidden));
+  if(!panel.hidden){
+   const session=notificationSession;
+   await cargarMisReservas();
+   if(session===notificationSession)renderNotifications();
+  }
+  return;
+ }
+ if(target.closest("#notification-mark-all")){
+  notificationStore.notifications=notificationStore.notifications.map(item=>({...item,read:true}));
+  saveNotificationStore();renderNotifications();return;
+ }
+ if(panel&&!panel.hidden&&!target.closest("#notifications-panel")){
+  panel.hidden=true;$("#notification-toggle")?.setAttribute("aria-expanded","false");
+ }
+});
+document.addEventListener("keydown",event=>{
+ if(event.key==="Escape"){
+  const panel=$("#notifications-panel");
+  if(panel&&!panel.hidden){panel.hidden=true;$("#notification-toggle")?.setAttribute("aria-expanded","false");$("#notification-toggle")?.focus()}
+ }
+});
+
 /* ═════════ DATOS (guardados en este dispositivo) ═════════ */
 let DB={reservas:[],id:100};
 try{const x=JSON.parse(localStorage.getItem("se_db_v2")||"null");if(x&&Array.isArray(x.reservas))DB=x}catch(e){}
@@ -198,9 +344,11 @@ const ESTADO_SERVIDOR={PENDIENTE:"pendiente",APROBADA:"confirmada",RECHAZADA:"re
 const estadoLocal=estado=>{const valor=ESTADO_SERVIDOR[String(estado||"").toUpperCase()];if(!valor)throw new Error("El servidor devolvió un estado de reserva no reconocido.");return valor};
 async function cargarMisReservas(){
  if(!USER)return false;
+ const usuarioSolicitado=ME,session=notificationSession;
  mineLoading=true;mineError="";
  try{
   const data=await postJson({action:"listar",desde:HOY});
+  if(!st.logged||ME!==usuarioSolicitado||session!==notificationSession)return false;
   if(!Array.isArray(data.reservas))throw new Error("El servidor no devolvió una lista de reservas válida.");
   const anteriores=new Map(RS().filter(r=>r.e===ME&&r.backendId).map(r=>[String(r.backendId),r]));
   DB.reservas=data.reservas.map(r=>{
@@ -209,8 +357,14 @@ async function cargarMisReservas(){
     curso:r.curso||"",asig:r.asig||"",pcs:Number(r.pcs)||0,est:estadoLocal(r.est),cierre:!!r.cierre,esp:!!r.esp,just:r.just||"",respuesta:r.respuesta||""};
   });
   if(!guardar())throw new Error("No se pudieron guardar las reservas sincronizadas en este teléfono.");
+  notificationSyncError="";
+  syncReservationNotifications(DB.reservas.filter(reservation=>reservation.e===ME&&reservation.backendId));
   return true;
- }catch(e){mineError=e.message||"No se pudieron actualizar tus reservas.";return false}
+ }catch(e){
+  mineError=e.message||"No se pudieron actualizar tus reservas.";
+  if(st.logged&&ME===usuarioSolicitado&&session===notificationSession){notificationSyncError=mineError;renderNotifications()}
+  return false
+ }
  finally{mineLoading=false}
 }
 async function cargarReservasAdmin(){
@@ -369,6 +523,7 @@ async function iniciarSesionNombre(){
    throw new Error("El servidor no entregó una sesión válida. Vuelve a ingresar.");
   USER={admin:false,nombre:nombreNormalizado(data.nombre),sessionToken:data.sessionToken,expiresAt:Number(data.expiresAt)};
   ME=claveNombre(USER.nombre);st.logged=true;st.tab="agenda";fm={};
+  activateNotifications();
   loginError="";
   render();
   const tareas=[cargarDisponibilidad(HOY),cargarMisReservas()];
@@ -415,6 +570,15 @@ function shell(c){
  $("#app").innerHTML=`<header class="sticky top-0 z-20 flex items-center gap-3 bg-indigo-700 px-4 py-3 text-white">
   <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-sm"><img src="images/logo-escuela.png" alt="Escuela Santa Filomena" class="h-full w-full object-contain"></div>
   <div class="min-w-0 flex-1"><div class="truncate text-base font-semibold">Hola, ${esc(USER.nombre.split(" ")[0])} 👋</div><div class="truncate text-sm text-indigo-200">Sala de Enlaces</div></div>
+  <div class="relative">
+   <button id="notification-toggle" type="button" aria-expanded="false" aria-controls="notifications-panel" aria-label="Notificaciones" class="relative rounded-lg bg-indigo-800 p-2 text-xl" title="Notificaciones">🔔<span id="notification-count" hidden class="absolute -right-1 -top-1 min-w-5 rounded-full bg-rose-500 px-1 text-xs font-bold leading-5 text-white"></span></button>
+   <section id="notifications-panel" hidden aria-labelledby="notifications-title" class="absolute right-0 top-full z-50 mt-2 max-h-[70vh] w-[min(90vw,24rem)] overflow-y-auto rounded-2xl bg-white p-3 text-slate-800 shadow-xl ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-700">
+    <div class="mb-2 flex items-center justify-between gap-2"><h2 id="notifications-title" class="font-semibold">Notificaciones</h2><button id="notification-mark-all" type="button" class="min-h-9 rounded-lg px-2 text-xs font-semibold text-indigo-700 dark:text-indigo-300">Marcar leídas</button></div>
+    <p id="notifications-status" role="status" class="mb-2 text-xs text-slate-500 dark:text-slate-400"></p>
+    <p id="notifications-empty" class="rounded-xl bg-slate-50 p-3 text-center text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">Todavía no tienes avisos.</p>
+    <ul id="notifications-list" aria-live="polite" class="space-y-2"></ul>
+   </section>
+  </div>
   <button id="out" class="rounded-lg bg-indigo-800 px-3 py-2 text-sm">Cerrar sesión</button></header>
  <main class="page-enter px-4 pb-28 pt-3"><div class="mb-3">${controlesTexto()}</div>${instBanner()}${c}</main>
  ${st.tab==="agenda"?`<button id="fab" class="fixed bottom-20 right-4 z-30 rounded-full bg-indigo-600 px-5 py-3.5 text-sm font-semibold text-white shadow-lg" style="margin-bottom:env(safe-area-inset-bottom,0px)">＋ Reservar</button>`:""}
@@ -611,6 +775,7 @@ function render(){
  if(!st.logged)return vLogin();
  if(st.tab==="admin"&&!esAdmin())st.tab="agenda";
  shell(st.tab==="agenda"?vAgenda():st.tab==="horario"?vHorario():st.tab==="mis"?vMis():st.tab==="admin"?vAdmin():st.tab==="fallas"?vFallas():vAgenda());
+ renderNotifications();
 }
 
 /* ═════════ EVENTOS ═════════ */
@@ -618,7 +783,7 @@ document.addEventListener("click",async e=>{
  if(e.target.id==="ov")return cerrar();
  const t=e.target.closest("button");if(!t)return;const d=t.dataset,id=t.id;
  if("font" in d){ajustarTexto(+d.font);return}
- if(id==="out"){st.logged=false;USER=null;ME="";fm={};loginNombre="";loginError="";cerrar();render()}
+ if(id==="out"){st.logged=false;deactivateNotifications();USER=null;ME="";fm={};loginNombre="";loginError="";cerrar();render()}
  else if(id==="enterNameLogin")await iniciarSesionNombre()
  else if(id==="refreshSchedule"){const request=Promise.all([cargarDisponibilidad(HOY,45),cargarMisReservas()]);render();await request;if(st.tab==="horario")render()}
  else if(id==="retryAvailability"){const f=fm.f||st.dia,request=cargarDisponibilidad(f);if($("#ov").classList.contains("hidden"))render();else sheetRes();await request;if($("#ov").classList.contains("hidden"))render();else sheetRes()}
@@ -681,7 +846,7 @@ document.addEventListener("click",async e=>{
   const data=await enviarSolicitud("RESERVA",p,t,err,esp?"Enviar solicitud especial":"Solicitar reserva");
   if(!data)return;
   const reserva={id:++DB.id,backendId:data.id,f:fm.f,b:fm.b,horaInicio:BL[fm.b-1][0],horaFin:horaFinReserva(fm.b),doc:USER.nombre,e:ME,curso,asig,pcs:fm.pcs,est:"pendiente",cierre:false,esp,just:esp?just:""};
-  RS().push(reserva);const guardadaLocalmente=guardar();bloquesAfectadosReserva(fm.b).forEach(b=>pendingRemote.add(`${fm.f}:${b}`));lastRequestId=data.id;
+  RS().push(reserva);const guardadaLocalmente=guardar();notificationStore.snapshots[String(reserva.backendId)]=reservationNotificationSnapshot(reserva);saveNotificationStore();renderNotifications();bloquesAfectadosReserva(fm.b).forEach(b=>pendingRemote.add(`${fm.f}:${b}`));lastRequestId=data.id;
   const especial=esp;
   st.dia=fm.f;st.sem=semDe(fm.f);fm={};render();
   confirma(especial?"Solicitud especial enviada":"Solicitud enviada",`Solicitud enviada correctamente. Horario: ${esc(horaReserva(reserva))} (${esc(duracionReserva(reserva))}).${data.plazo?` Plazo: ${esc(data.plazo)}.`:""}${guardadaLocalmente?"":" El servidor la recibió, pero no se pudo guardar en este teléfono. Anota el ID de solicitud."}`,lastRequestId);
@@ -701,9 +866,9 @@ document.addEventListener("change",e=>{
 });
 setInterval(async()=>{
  if(document.hidden||!st.logged)return;
- if(st.tab==="mis"){await cargarMisReservas();if(st.logged&&st.tab==="mis")render()}
- else if(st.tab==="admin"&&esAdmin()){await cargarReservasAdmin();if(st.logged&&st.tab==="admin")render()}
+ if(st.tab==="admin"&&esAdmin()){await Promise.all([cargarMisReservas(),cargarReservasAdmin()]);if(st.logged&&st.tab==="admin")render()}
  else if(st.tab==="horario"){await Promise.all([cargarDisponibilidad(HOY,45),cargarMisReservas()]);if(st.logged&&st.tab==="horario")render()}
+ else{await cargarMisReservas();if(st.logged&&st.tab==="mis")render()}
 },60000);
 
 /* ═════════ Instalación PWA ═════════ */
