@@ -6,7 +6,9 @@ Aplicación web para consultar el horario de la sala, enviar reservas y reportar
 
 La campanita muestra cambios de estado o respuesta en las reservas y recordatorios el día anterior y el mismo día de las reservas aprobadas.
 
-Los avisos se guardan en este navegador y dispositivo, asociados al nombre ingresado. No son notificaciones push y no se sincronizan entre dispositivos. Para recibir cambios, abre la aplicación con conexión a internet; mientras esté abierta, revisa las reservas periódicamente. El nombre ingresado no verifica la identidad de la persona.
+Se puede activar el permiso del navegador desde el panel de notificaciones para recibir avisos del dispositivo cuando se detecten aprobaciones, rechazos u otros cambios. La aplicación debe permanecer abierta, visible y conectada; estos avisos no son push y no llegan con la aplicación cerrada. La campanita sigue disponible si no se concede el permiso.
+
+Los avisos se guardan en este navegador y dispositivo, asociados al nombre ingresado, y no se sincronizan entre dispositivos. El nombre ingresado no verifica la identidad de la persona.
 
 ## Solicitudes sin conexión
 
