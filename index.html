@@ -88,7 +88,7 @@ const FERIADOS = ["2026-12-08","2026-12-25","2027-01-01"]; // Agrega aquí los f
 /* ═════════ UTILIDADES ═════════ */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const MENSAJES_API={nombre_requerido:"Escribe tu nombre y apellido.",sesion_requerida:"Inicia sesión nuevamente.",sesion_vencida:"Tu sesión venció. Vuelve a ingresar.",solo_administrador:"El acceso de encargado está restringido.",estado_no_pendiente:"Esta solicitud ya fue revisada. Actualiza la lista.",motivo_requerido:"Escribe un motivo breve para rechazar la reserva.",bloque_ocupado:"Ese horario o parte de las 2 horas solicitadas ya fue reservado. Elige otro.",horario_fuera_jornada:"Ese inicio no permite completar 2 horas antes del cierre de la sala.",conflicto_reserva:"Esta solicitud se cruza con otra reserva aprobada; no se puede aprobar ese horario."};
+const MENSAJES_API={nombre_requerido:"Escribe tu nombre y apellido.",sesion_requerida:"Inicia sesión nuevamente.",sesion_vencida:"Tu sesión venció. Vuelve a ingresar.",solo_administrador:"El acceso de encargado está restringido.",estado_no_pendiente:"Esta solicitud ya fue revisada. Actualiza la lista.",motivo_requerido:"Escribe un motivo breve para rechazar la reserva.",bloque_ocupado:"Ese horario o parte de las 2 horas solicitadas ya fue reservado. Elige otro.",horario_fuera_jornada:"Ese inicio no permite completar 2 horas antes del cierre de la sala.",conflicto_reserva:"Esta solicitud se cruza con otra reserva aprobada; no se puede aprobar ese horario.",uso_no_permitido:"Solo se registra el uso de una reserva aprobada para hoy.",entrada_ya_registrada:"La entrada ya fue registrada para esta reserva.",entrada_requerida:"Registra la entrada antes de registrar la salida.",uso_finalizado:"La salida ya fue registrada; el uso está cerrado.",uso_id_repetido:"No se pudo identificar de forma única esta marca. Intenta actualizar tus reservas.",uso_id_invalido:"El identificador de registro no es válido.",accion_uso_invalida:"El tipo de marca no es válido."};
 const mensajeApi=error=>MENSAJES_API[error]||error;
 const claveNombre=nombre=>nombreNormalizado(nombre).toLocaleLowerCase("es-CL");
 const BL=[["08:00","08:45"],["08:45","09:30"],["09:50","10:35"],["10:35","11:20"],["11:40","12:25"],["12:25","13:10"],["13:55","14:40"],["14:40","15:25"]];
@@ -395,6 +395,8 @@ const RS=()=>DB.reservas;
 const guardar=()=>{try{localStorage.setItem("se_db_v2",JSON.stringify(DB));return true}catch(e){return false}};
 let occupiedRemote=new Set(),pendingRemote=new Set(),remoteReservations=[],availabilityRange=null,availabilityLoading=false,availabilityError="",availabilityRequest=null;
 let requestQueue=[],requestQueueError="",serverAvailable=true,serverError="",syncingRequests=false,lastRequestId=null;
+let serverUsages=[],usageQueue=[],usageQueueError="",syncingUsages=false;
+const USAGE_QUEUE_PREFIX="sala-enlaces-usos:v1:";
 const REQUEST_QUEUE_PREFIX="sala-enlaces-solicitudes:v1:";
 const REQUEST_QUEUE_LIMIT=30;
 let mineLoading=false,mineError="",adminReservations=[],adminLoading=false,adminError="";
@@ -410,13 +412,14 @@ async function cargarMisReservas(){
   const data=await postJson({action:"listar",desde:HOY});
   if(!st.logged||ME!==usuarioSolicitado||session!==notificationSession)return false;
   if(!Array.isArray(data.reservas))throw new Error("El servidor no devolvió una lista de reservas válida.");
+  serverUsages=Array.isArray(data.usos)?data.usos:[];
   const anteriores=new Map(RS().filter(r=>r.e===ME&&r.backendId).map(r=>[String(r.backendId),r]));
   const locales=RS().filter(r=>r.e===ME&&!r.backendId);
   const otras=RS().filter(r=>r.e!==ME);
   DB.reservas=[...otras,...locales,...data.reservas.map(r=>{
    const anterior=anteriores.get(String(r.id))||{};
    return{...anterior,id:anterior.id||++DB.id,backendId:String(r.id),f:r.f,b:Number(r.b),horaInicio:r.horaInicio||anterior.horaInicio||"",horaFin:r.horaFin||anterior.horaFin||"",doc:r.nombre||USER.nombre,e:ME,
-    curso:r.curso||"",asig:r.asig||"",pcs:Number(r.pcs)||0,est:estadoLocal(r.est),cierre:!!r.cierre,esp:!!r.esp,just:r.just||"",respuesta:r.respuesta||""};
+    curso:r.curso||"",asig:r.asig||"",pcs:Number(r.pcs)||0,est:estadoLocal(r.est),cierre:!!(r.cierre||anterior.cierre),cierreDatos:r.cierreDatos||anterior.cierreDatos||null,esp:!!r.esp,just:r.just||"",respuesta:r.respuesta||""};
   })];
   if(!guardar())throw new Error("No se pudieron guardar las reservas sincronizadas en este teléfono.");
   notificationSyncError="";
@@ -705,11 +708,11 @@ function entrarConNombre(nombre,sesion,errorConexion=null){
  const nombreFinal=nombreNormalizado(sesion&&sesion.nombre||nombre);
  USER={admin:false,nombre:nombreFinal,sessionToken:sesion&&sesion.sessionToken||"",expiresAt:sesion?Number(sesion.expiresAt):0};
  ME=claveNombre(USER.nombre);st.logged=true;st.tab="agenda";fm={};
- cargarColaSolicitudes();restaurarReservasEnCola();activateNotifications();
+ cargarColaSolicitudes();cargarColaUsos();restaurarReservasEnCola();activateNotifications();
  if(errorConexion)actualizarServidorCaido(errorConexion);else{serverAvailable=true;serverError=""}
  loginError="";render();
  Promise.all([cargarDisponibilidad(HOY),cargarMisReservas()]).then(()=>{if(st.logged)render()});
- if(!errorConexion)sincronizarSolicitudes();
+ if(!errorConexion){sincronizarSolicitudes();sincronizarUsos()}
 }
 async function iniciarSesionNombre(){
  const nombre=nombreNormalizado($("#loginNombre")?.value||"");
@@ -836,22 +839,114 @@ function vHorario(){
  </details>`).join("")}</div>`;
 }
 
+function usoQueueKey(){return USAGE_QUEUE_PREFIX+encodeURIComponent(ME)}
+function guardarColaUsos(){
+ try{localStorage.setItem(usoQueueKey(),JSON.stringify(usageQueue));usageQueueError="";return true}
+ catch(error){console.error("No se pudo guardar la cola de registros de uso:",error);usageQueueError="No se pudieron guardar los registros pendientes en este dispositivo.";return false}
+}
+function cargarColaUsos(){
+ usageQueue=[];usageQueueError="";
+ try{
+  const saved=localStorage.getItem(usoQueueKey());if(!saved)return;
+  const parsed=JSON.parse(saved);
+  if(!Array.isArray(parsed))throw new Error("La cola de registros no tiene un formato válido.");
+  usageQueue=parsed.filter(item=>item&&typeof item.id==="string"&&typeof item.solicitudId==="string"&&["entrada","salida"].includes(item.accion)).slice(0,100);
+ }catch(error){console.error("No se pudo cargar la cola de registros de uso:",error);usageQueueError="No se pudieron leer los registros pendientes de este dispositivo."}
+}
+function registrosUsoReserva(reserva){
+ const id=String(reserva.backendId||"");
+ return serverUsages.filter(item=>String(item.solicitudId)===id).concat(usageQueue.filter(item=>String(item.solicitudId)===id)).sort((a,b)=>{
+  const fecha=item=>item.fechaHora?new Date(item.fechaHora).getTime():new Date(String(item.hora||"").replace(" ","T")).getTime();
+  return fecha(a)-fecha(b)
+ });
+}
+function horaUso(item){return String(item.hora||"").slice(-5)||"--:--"}
+async function registrarUsoOffline(reserva,accion){
+ if(!reserva||!reserva.backendId||reserva.est!=="confirmada"||reserva.f!==HOY){toast("Solo puedes registrar el uso de una reserva aprobada para hoy.");return false}
+ const registros=registrosUsoReserva(reserva),entrada=registros.some(item=>item.accion==="entrada"),salida=registros.some(item=>item.accion==="salida");
+ if((accion==="entrada"&&entrada)||(accion==="salida"&&!entrada)||(accion==="salida"&&salida)){toast(accion==="entrada"?"La entrada ya fue registrada.":!entrada?"Registra primero la entrada.":"La salida ya fue registrada.");return false}
+ if(!["entrada","salida"].includes(accion)){toast("Tipo de marca no válido.");return false}
+ const ahora=new Date(),hora=ahora.toLocaleTimeString("es-CL",{hour:"2-digit",minute:"2-digit",hour12:false});
+ const id=window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)+"-"+Math.random().toString(36).slice(2);
+ const uso={id:id,solicitudId:String(reserva.backendId),accion:accion,hora:hora,fechaHora:ahora.toISOString(),status:"queued"};
+ usageQueue.push(uso);
+ if(!guardarColaUsos()){usageQueue=usageQueue.filter(item=>item.id!==id);toast(usageQueueError);return false}
+ render();
+ if(navigator.onLine!==false)await sincronizarUsos();
+ return true
+}
+async function sincronizarUsos(){
+ if(!st.logged||!USER||syncingUsages||!usageQueue.length||navigator.onLine===false)return false;
+ const usuarioSolicitado=ME;let completados=false;syncingUsages=true;
+ try{
+  await asegurarSesionServidor();
+  for(const uso of [...usageQueue]){
+   if(!st.logged||ME!==usuarioSolicitado||uso.status==="error")break;
+   try{
+    const data=await postJson({action:"uso",id:uso.solicitudId,usoId:uso.id,accion:uso.accion},15000);
+    const guardados=usageQueue;usageQueue=usageQueue.filter(item=>item.id!==uso.id);
+    if(!guardarColaUsos()){usageQueue=guardados;break}
+    completados=true;
+    if(!serverUsages.some(item=>String(item.id)===uso.id))serverUsages.push({id:uso.id,solicitudId:uso.solicitudId,accion:uso.accion,hora:data.hora||uso.hora});
+   }catch(error){
+    if(error.retryable){usageQueueError="No se pudo sincronizar todavía; el registro permanece guardado en este dispositivo.";break}
+    uso.status="error";uso.lastError=error.message||"El servidor rechazó este registro.";guardarColaUsos();usageQueueError="Hay un registro que necesita atención antes de volver a sincronizar.";break
+   }
+  }
+  if(completados&&st.logged&&ME===usuarioSolicitado)await cargarMisReservas();
+  return completados
+ }catch(error){
+  usageQueueError=error.message||"No se pudieron sincronizar los registros de uso.";
+  if(error.retryable)actualizarServidorCaido(error);
+  return false
+ }finally{syncingUsages=false;if(st.logged&&ME===usuarioSolicitado)render()}
+}
+function generarPdfUsos(){
+ const reservas=RS().filter(reserva=>reserva.e===ME).sort((a,b)=>a.f.localeCompare(b.f)||a.b-b.b);
+ if(!reservas.length){toast("No hay reservas para incluir en el PDF.");return}
+ const ventana=window.open("","_blank");
+ if(!ventana){toast("Permite ventanas emergentes para generar el PDF.");return}
+ const filas=reservas.map(reserva=>{
+  const registros=registrosUsoReserva(reserva),entrada=registros.find(item=>item.accion==="entrada"),salida=registros.find(item=>item.accion==="salida"),cierre=reserva.cierreDatos||{};
+  const estadoCierre=cierre.estadoSala?(cierre.estadoSala==="requiere_aseo"?"Requiere aseo":"Sala ordenada"):typeof cierre.ordenada==="boolean"?(cierre.ordenada?"Sala ordenada":"Requiere aseo"):"Sin cierre";
+  const observacion=String(cierre.observacion||"").trim()||"—",fechaCierre=String(cierre.fecha||"");
+  const estado=EST[reserva.est]?EST[reserva.est][0]:reserva.est;
+  return "<tr><td>"+esc(fLarga(reserva.f))+"</td><td>"+esc(horaReserva(reserva))+"<br>Bloque "+esc(reserva.b)+"</td><td>"+esc(reserva.curso)+" / "+esc(reserva.asig)+"<br>"+esc(reserva.pcs)+" PCs</td><td>"+esc(estado)+"</td><td>"+esc(entrada?horaUso(entrada):"Sin marca")+(entrada&&entrada.status==="error"?" (error)":"")+"</td><td>"+esc(salida?horaUso(salida):"Sin marca")+(salida&&salida.status==="error"?" (error)":"")+"</td><td>"+esc(estadoCierre)+(fechaCierre?"<br>"+esc(fechaCierre):"")+"<br>"+esc(observacion)+"</td></tr>"
+ }).join("");
+ ventana.document.write("<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\"><title>Registro de uso - Sala de Enlaces</title><style>body{font:12px Arial,sans-serif;color:#172033;margin:24px}h1{font-size:20px;margin-bottom:4px}p{margin-top:0;color:#475569}table{width:100%;border-collapse:collapse}th,td{border:1px solid #94a3b8;padding:7px;text-align:left;vertical-align:top}th{background:#e2e8f0} @page{size:A4 landscape;margin:12mm}@media print{body{margin:0}}</style></head><body><h1>Registro de uso · Sala de Enlaces</h1><p>Docente: "+esc(USER.nombre)+" · Generado: "+esc(new Date().toLocaleString("es-CL"))+"</p><p>En el diálogo de impresión, elige «Guardar como PDF» para descargarlo.</p><table><thead><tr><th>Fecha</th><th>Horario</th><th>Curso / asignatura</th><th>Estado</th><th>Entrada</th><th>Salida</th><th>Cierre y observaciones</th></tr></thead><tbody>"+filas+"</tbody></table></body></html>");
+ ventana.document.close();ventana.focus();setTimeout(()=>ventana.print(),300)
+}
 /* ═════════ MIS RESERVAS ═════════ */
 function vMis(){
  const mis=RS().filter(r=>r.e===ME).sort((a,b)=>b.f.localeCompare(a.f)||b.b-a.b);
  const prox=mis.filter(r=>r.f>=HOY&&r.est!=="cancelada"&&r.est!=="completada");
  const card1=r=>{
+  const registros=registrosUsoReserva(r),entrada=registros.find(item=>item.accion==="entrada"),salida=registros.find(item=>item.accion==="salida");
+  const puedeMarcar=(r.est==="confirmada"||r.est==="completada")&&r.f===HOY&&!!r.backendId;
+  const accion=!entrada?"entrada":!salida?"salida":"";
+  const marca=puedeMarcar&&accion?"<button type=\"button\" data-uso=\""+accion+"\" data-uso-id=\""+esc(r.backendId)+"\" class=\"mt-2 w-full rounded-xl bg-emerald-600 py-2.5 font-semibold text-white\">"+(accion==="entrada"?"Registrar entrada":"Registrar salida")+" · ahora</button>":"";
+  const pendientes=registros.some(item=>item.status==="queued"),errorUso=registros.find(item=>item.status==="error");
+  const usoHtml=registros.length?"<div class=\"mt-2 rounded-lg bg-slate-50 p-2 text-sm dark:bg-slate-700\"><b>Registro de uso</b><p>Entrada: "+esc(entrada?horaUso(entrada):"Sin registrar")+" · Salida: "+esc(salida?horaUso(salida):"Sin registrar")+"</p>"+(pendientes?"<p role=\"status\" class=\"text-amber-700 dark:text-amber-200\">Guardado en este dispositivo; pendiente de sincronización.</p>":"")+(errorUso?"<p role=\"alert\" class=\"text-rose-700 dark:text-rose-200\">No se sincronizó: "+esc(errorUso.lastError||"Revisa la conexión y vuelve a intentar.")+"</p>":"")+"</div>":"";
+  const cierre=r.cierreDatos||{},estadoCierre=cierre.estadoSala?(cierre.estadoSala==="requiere_aseo"?"Requiere aseo":"Sala ordenada"):typeof cierre.ordenada==="boolean"?(cierre.ordenada?"Sala ordenada":"Requiere aseo"):"";
+  const datosCierre=r.cierre?"<div class=\"mt-2 text-sm text-emerald-700 dark:text-emerald-300\">✓ Cierre guardado en este teléfono"+(estadoCierre?" · "+esc(estadoCierre):"")+(cierre.observacion?"<br>Observaciones: "+esc(cierre.observacion):"")+(cierre.fecha?"<br>Fecha de cierre: "+esc(cierre.fecha):"")+"</div>":"";
   const puedeCerrar=r.est==="confirmada"&&r.f<=HOY&&!r.cierre;
-  return`<div class="${card}"><div class="flex items-start justify-between gap-2"><div><div class="text-sm font-semibold capitalize">${fLarga(r.f)}</div><div class="text-xs text-slate-500 dark:text-slate-400">Bloque ${r.b} (${esc(horaReserva(r))}; ${esc(duracionReserva(r))}) · ${esc(r.curso)} · ${r.pcs} PCs</div></div>${badge(r.est)}</div>
-  ${r.esp?`<div class="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-900/30 dark:text-amber-100">⚡ <b>Solicitud de excepción:</b> ${esc(r.just)}</div>`:""}
-  ${r.syncState==="queued"?`<p role="status" class="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-900 dark:bg-amber-900/30 dark:text-amber-100">Guardada en este dispositivo; se enviará al servidor cuando vuelva la conexión. Todavía no está confirmada.</p>`:""}
-  ${r.syncState==="error"?`<p role="alert" class="mt-2 rounded-lg bg-rose-50 p-2 text-sm text-rose-800 dark:bg-rose-900/30 dark:text-rose-100">${esc(r.respuesta||"No se pudo enviar al servidor.")}</p>`:""}
-  ${r.respuesta?`<p class="mt-2 rounded-lg bg-slate-50 p-2 text-sm text-slate-700 dark:bg-slate-700 dark:text-slate-100"><b>Respuesta del encargado:</b> ${esc(r.respuesta)}</p>`:""}
-  ${r.est==="pendiente"?`<button data-refresh-pending type="button" class="mt-3 w-full rounded-xl border border-indigo-600 py-2.5 font-semibold text-indigo-700 disabled:opacity-60 dark:text-indigo-300" ${mineLoading?"disabled":""}>${mineLoading?"Actualizando…":"↻ Actualizar estado"}</button>`:""}
-  ${puedeCerrar?`<button data-cierre="${r.id}" class="mt-3 w-full rounded-xl bg-indigo-600 py-3 text-base font-semibold text-white">📝 Registrar cierre en este teléfono</button>`:""}
-  ${r.cierre?`<div class="mt-2 text-sm text-emerald-700 dark:text-emerald-300">✓ Cierre guardado en este teléfono</div>`:""}</div>`};
- return`<div class="${card} mb-4 space-y-2 text-sm"><b>Estado de tus solicitudes</b><p>Las solicitudes guardadas sin conexión aparecen como «Pendiente» y se enviarán al servidor cuando vuelva la conexión. Solo estarán registradas cuando tengan un ID del servidor; la aprobación depende del Encargado.</p><p>Las reservas sincronizadas se actualizan al abrir esta sección o al tocar «Actualizar». Para cancelar una reserva o informar un cierre, comunícate directamente con el Encargado de Enlaces.</p><button id="refreshMine" class="w-full rounded-xl bg-indigo-600 py-2.5 font-semibold text-white" ${mineLoading?"disabled":""}>${mineLoading?"Actualizando…":"↻ Actualizar reservas"}</button>${mineError?`<p role="alert" class="text-rose-700 dark:text-rose-300">${esc(mineError)}</p>`:""}</div><h2 class="mb-2 text-lg font-semibold">Próximas</h2><div class="mb-5 space-y-2">${prox.length?prox.map(card1).join(""):mineLoading?`<p role="status" class="py-4 text-center text-base">Cargando tus reservas…</p>`:`<p class="py-4 text-center text-base text-slate-600 dark:text-slate-300">Aún no tienes reservas próximas.</p>`}</div>
- <h2 class="mb-2 text-lg font-semibold">Historial</h2><div class="space-y-2">${mis.filter(r=>!prox.includes(r)).map(card1).join("")||`<p class="text-base text-slate-600 dark:text-slate-300">Aún no hay historial.</p>`}</div>`;
+  return "<div class=\""+card+"\"><div class=\"flex items-start justify-between gap-2\"><div><div class=\"text-sm font-semibold capitalize\">"+esc(fLarga(r.f))+"</div><div class=\"text-xs text-slate-500 dark:text-slate-400\">Bloque "+esc(r.b)+" ("+esc(horaReserva(r))+"; "+esc(duracionReserva(r))+") · "+esc(r.curso)+" · "+esc(r.pcs)+" PCs</div></div>"+badge(r.est)+"</div>"+
+   (r.esp?"<div class=\"mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-900/30 dark:text-amber-100\">⚡ <b>Solicitud de excepción:</b> "+esc(r.just)+"</div>":"")+ 
+   (r.syncState==="queued"?"<p role=\"status\" class=\"mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-900 dark:bg-amber-900/30 dark:text-amber-100\">Guardada en este dispositivo; se enviará al servidor cuando vuelva la conexión. Todavía no está confirmada.</p>":"")+ 
+   (r.syncState==="error"?"<p role=\"alert\" class=\"mt-2 rounded-lg bg-rose-50 p-2 text-sm text-rose-800 dark:bg-rose-900/30 dark:text-rose-100\">"+esc(r.respuesta||"No se pudo enviar al servidor.")+"</p>":"")+ 
+   (r.respuesta?"<p class=\"mt-2 rounded-lg bg-slate-50 p-2 text-sm text-slate-700 dark:bg-slate-700 dark:text-slate-100\"><b>Respuesta del encargado:</b> "+esc(r.respuesta)+"</p>":"")+usoHtml+marca+
+   (puedeCerrar?"<button data-cierre=\""+r.id+"\" class=\"mt-3 w-full rounded-xl bg-indigo-600 py-3 text-base font-semibold text-white\">📝 Registrar cierre en este teléfono</button>":"")+datosCierre+"</div>"
+ };
+ const hayErroresUso=usageQueue.some(item=>item.status==="error");
+ return "<div class=\""+card+" mb-4 space-y-2 text-sm\"><b>Estado de tus solicitudes</b><p>Las solicitudes guardadas sin conexión aparecen como «Pendiente» y se enviarán al servidor cuando vuelva la conexión. Solo estarán registradas cuando tengan un ID del servidor; la aprobación depende del Encargado.</p><p>En una reserva aprobada de hoy puedes marcar entrada y salida a cualquier hora. Si no hay conexión, cada marca queda guardada aquí y se sincroniza después.</p>"+
+  "<button id=\"refreshMine\" class=\"w-full rounded-xl bg-indigo-600 py-2.5 font-semibold text-white\" "+(mineLoading?"disabled":"")+">"+(mineLoading?"Actualizando…":"↻ Actualizar reservas")+"</button>"+
+  (mis.length?"<button id=\"exportUsagePdf\" type=\"button\" class=\"w-full rounded-xl border border-indigo-600 py-2.5 font-semibold text-indigo-700 dark:text-indigo-300\">Descargar registro PDF</button>":"")+ 
+  (usageQueue.length?"<p role=\"status\" class=\"text-sm text-amber-700 dark:text-amber-200\">"+usageQueue.length+" marca(s) guardada(s) en este dispositivo; se enviarán al reconectar.</p>":"")+ 
+  (usageQueueError?"<p role=\"alert\" class=\"text-sm text-rose-700 dark:text-rose-300\">"+esc(usageQueueError)+"</p>":"")+ 
+  (hayErroresUso?"<button id=\"retryUsage\" class=\"w-full rounded-xl border border-rose-500 py-2.5 font-semibold text-rose-700 dark:text-rose-300\" "+(syncingUsages?"disabled":"")+">"+(syncingUsages?"Sincronizando…":"Reintentar registros de uso")+"</button>":"")+ 
+  (mineError?"<p role=\"alert\" class=\"text-rose-700 dark:text-rose-300\">"+esc(mineError)+"</p>":"")+"</div><h2 class=\"mb-2 text-lg font-semibold\">Próximas</h2><div class=\"mb-5 space-y-2\">"+
+  (prox.length?prox.map(card1).join(""):mineLoading?"<p role=\"status\" class=\"py-4 text-center text-base\">Cargando tus reservas…</p>":"<p class=\"py-4 text-center text-base text-slate-600 dark:text-slate-300\">Aún no tienes reservas próximas.</p>")+"</div><h2 class=\"mb-2 text-lg font-semibold\">Historial</h2><div class=\"space-y-2\">"+
+  (mis.filter(r=>!prox.includes(r)).map(card1).join("")||"<p class=\"text-base text-slate-600 dark:text-slate-300\">Aún no hay historial.</p>")+"</div>"
 }
 
 function vAdmin(){
@@ -990,6 +1085,9 @@ document.addEventListener("click",async e=>{
   });
   guardarColaSolicitudes();guardar();serverError="";await sincronizarSolicitudes();
  }
+ else if(id==="retryUsage"){usageQueue.forEach(usage=>{if(usage.status==="error"){usage.status="queued";delete usage.lastError}});guardarColaUsos();usageQueueError="";await sincronizarUsos()}
+ else if("uso" in d){const reserva=RS().find(item=>String(item.backendId||"")===String(d.usoId||""));if(!reserva)toast("No se encontró la reserva para registrar el uso.");else await registrarUsoOffline(reserva,d.uso)}
+ else if(id==="exportUsagePdf")generarPdfUsos()
  else if(id==="refreshSchedule"){const request=Promise.all([cargarDisponibilidad(HOY,45),cargarMisReservas()]);render();await request;if(st.tab==="horario")render()}
  else if(id==="retryAvailability"){const f=fm.f||st.dia,request=cargarDisponibilidad(f);if($("#ov").classList.contains("hidden"))render();else sheetRes();await request;if($("#ov").classList.contains("hidden"))render();else sheetRes()}
  else if(d.t){
@@ -1075,6 +1173,7 @@ addEventListener("online",async()=>{
  try{
   await asegurarSesionServidor();
   await sincronizarSolicitudes();
+  await sincronizarUsos();
   await Promise.all([cargarDisponibilidad(HOY,45),cargarMisReservas()]);
  }catch(error){
   if(error.retryable)actualizarServidorCaido(error);
@@ -1089,6 +1188,7 @@ setInterval(async()=>{
   catch(error){if(error.retryable)actualizarServidorCaido(error);else serverError=error.message||"No se pudo reconectar con el servidor."}
  }
  if(requestQueue.some(request=>request.status!=="error"))await sincronizarSolicitudes();
+ if(usageQueue.some(usage=>usage.status!=="error"))await sincronizarUsos();
  if(st.tab==="admin"&&esAdmin()){await Promise.all([cargarMisReservas(),cargarReservasAdmin()]);if(st.logged&&st.tab==="admin")render()}
  else if(st.tab==="horario"){await Promise.all([cargarDisponibilidad(HOY,45),cargarMisReservas()]);if(st.logged&&st.tab==="horario")render()}
  else{await cargarMisReservas();if(st.logged&&st.tab==="mis")render()}
