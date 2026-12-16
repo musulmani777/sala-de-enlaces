@@ -1167,7 +1167,7 @@ document.addEventListener("click",async e=>{
  else if(d.fsem){guardaCampos();fm.sem+=+d.fsem;sheetRes()}
  else if(d.fd){guardaCampos();fm.f=d.fd;if(fm.f>=MIN)fm.esp=false;if(fm.b&&(ocupado(fm.f,fm.b)||bloquePasado(fm.f,fm.b-1)))fm.b=null;const request=ensureAvailability(fm.f);sheetRes();request.then(()=>{if(!$("#ov").classList.contains("hidden")&&fm.f===d.fd)sheetRes()})}
  else if(d.fb){guardaCampos();fm.b=+d.fb;sheetRes()}
- else if(d.pc){guardaCampos();fm.pcs=Math.min(30,Math.max(1,fm.pcs+ +d.pc));sheetRes()}
+ else if(d.pc){guardaCampos();fm.pcs=Math.min(40,Math.max(1,fm.pcs+ +d.pc));sheetRes()}
  else if("espon" in d){guardaCampos();fm.esp=true;sheetRes()}
  else if("addinc" in d){guardarIncidenciasReporte();if((fm.incidencias||[]).length<10)fm.incidencias.push({});render()}
  else if(d.delinc!==undefined){guardarIncidenciasReporte();fm.incidencias.splice(+d.delinc,1);if(!fm.incidencias.length)fm.incidencias.push({});render()}
@@ -1197,7 +1197,7 @@ document.addEventListener("click",async e=>{
   if(!esHabil(fm.f))return err.textContent="Elige un día hábil.";
   if(!fm.b)return err.textContent="Elige un bloque.";
   if(!bloquePermiteReserva(fm.b))return err.textContent="Ese inicio no permite completar 2 horas antes del cierre de la sala a las 15:25.";
-  if(!Number.isInteger(fm.pcs)||fm.pcs<1||fm.pcs>30)return err.textContent="La cantidad de computadores debe estar entre 1 y 30.";
+  if(!Number.isInteger(fm.pcs)||fm.pcs<1||fm.pcs>40)return err.textContent="La cantidad de computadores debe estar entre 1 y 40.";
   if(!curso||!asig)return err.textContent="Completa curso y asignatura.";
   if(ocupado(fm.f,fm.b)||bloquePasado(fm.f,fm.b-1))return err.textContent="Ese bloque ya no está disponible.";
   if(fm.f<MIN&&!fm.esp)return err.textContent=`La fecha debe cumplir ${PLAZO} días hábiles de anticipación (desde el ${fLarga(MIN)}) o solicitar una excepción.`;
