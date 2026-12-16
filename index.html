@@ -177,7 +177,7 @@ const HORARIO_NOVIEMBRE=[
 ];
 const iso=d=>d.toISOString().slice(0,10);
 const add=(f,n)=>{const d=new Date(f+"T12:00:00");d.setDate(d.getDate()+n);return iso(d)};
-const hoyD=new Date();hoyD.setHours(12,0,0,0);const HOY=iso(hoyD);
+const hoyD=new Date();hoyD.setHours(12,0,0,0);const HOY=iso(hoyD);let mesInformeUsos=HOY.slice(0,7);
 const lunes0=add(HOY,-((hoyD.getDay()+6)%7));
 const fLarga=f=>new Date(f+"T12:00:00").toLocaleDateString("es-CL",{weekday:"long",day:"numeric",month:"long"});
 const fCorta=f=>new Date(f+"T12:00:00").toLocaleDateString("es-CL",{day:"numeric",month:"short"});
@@ -943,10 +943,11 @@ async function sincronizarUsos(){
   return false
  }finally{syncingUsages=false;if(st.logged&&ME===usuarioSolicitado)render()}
 }
-function generarCsvUsos(){const reservas=RS().filter(r=>r.e===ME).sort((a,b)=>a.f.localeCompare(b.f)||a.b-b.b);const filas=[["Fecha","Horario","Curso","Asignatura","Estado","Entrada","Salida","Cierre","Observaciones"]];reservas.forEach(r=>{const registros=registrosUsoReserva(r),entrada=registros.find(x=>x.accion==="entrada"),salida=registros.find(x=>x.accion==="salida"),cierre=r.cierreDatos||{};filas.push([r.f,horaReserva(r),r.curso,r.asig,EST[r.est]?.[0]||r.est,entrada?horaUso(entrada):"",salida?horaUso(salida):"",cierre.estadoSala?(cierre.estadoSala==="requiere_aseo"?"Requiere aseo":"Sala ordenada"):"",cierre.observacion||""])});const csv="\ufeff"+filas.map(row=>row.map(v=>"\""+String(v??"").replace(/\"/g,"\"\"")+"\"").join(",")).join("\r\n"),blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="registro-sala-enlaces.csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast("Archivo CSV descargado.")}
+function reservasInformeUsos(){return RS().filter(r=>r.e===ME&&String(r.f||"").startsWith(mesInformeUsos)).sort((a,b)=>a.f.localeCompare(b.f)||a.b-b.b)}
+function generarCsvUsos(){const reservas=reservasInformeUsos();if(!reservas.length){toast("No hay registros para el mes seleccionado.");return}const filas=[["Fecha","Horario","Curso","Asignatura","Estado","Entrada","Salida","Cierre","Observaciones"]];reservas.forEach(r=>{const registros=registrosUsoReserva(r),entrada=registros.find(x=>x.accion==="entrada"),salida=registros.find(x=>x.accion==="salida"),cierre=r.cierreDatos||{};filas.push([r.f,horaReserva(r),r.curso,r.asig,EST[r.est]?.[0]||r.est,entrada?horaUso(entrada):"",salida?horaUso(salida):"",cierre.estadoSala?(cierre.estadoSala==="requiere_aseo"?"Requiere aseo":"Sala ordenada"):"",cierre.observacion||""])});const csv="\ufeff"+filas.map(row=>row.map(v=>"\""+String(v??"").replace(/\"/g,"\"\"")+"\"").join(",")).join("\r\n"),blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`registro-sala-enlaces-${mesInformeUsos}.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast("Archivo CSV descargado.")}
 async function sincronizarTodo(){await Promise.all([sincronizarSolicitudes(),sincronizarUsos(),sincronizarCierres()]);await cargarMisReservas();render();toast("Sincronización completada.")}
 function generarPdfUsos(){
- const reservas=RS().filter(reserva=>reserva.e===ME).sort((a,b)=>a.f.localeCompare(b.f)||a.b-b.b);
+ const reservas=reservasInformeUsos();
  if(!reservas.length){toast("No hay reservas para incluir en el PDF.");return}
  const ventana=window.open("","_blank");
  if(!ventana){toast("Permite ventanas emergentes para generar el PDF.");return}
@@ -957,7 +958,7 @@ function generarPdfUsos(){
   const estado=EST[reserva.est]?EST[reserva.est][0]:reserva.est;
   return "<tr><td>"+esc(fLarga(reserva.f))+"</td><td>"+esc(horaReserva(reserva))+"<br>Bloque "+esc(reserva.b)+"</td><td>"+esc(reserva.curso)+" / "+esc(reserva.asig)+"<br>"+esc(reserva.pcs)+" PCs</td><td>"+esc(estado)+"</td><td>"+esc(entrada?horaUso(entrada):"Sin marca")+(entrada&&entrada.status==="error"?" (error)":"")+"</td><td>"+esc(salida?horaUso(salida):"Sin marca")+(salida&&salida.status==="error"?" (error)":"")+"</td><td>"+esc(estadoCierre)+(fechaCierre?"<br>"+esc(fechaCierre):"")+"<br>"+esc(observacion)+"</td></tr>"
  }).join("");
- ventana.document.write("<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\"><title>Registro de uso - Sala de Enlaces</title><style>body{font:12px Arial,sans-serif;color:#172033;margin:24px}h1{font-size:20px;margin-bottom:4px}p{margin-top:0;color:#475569}table{width:100%;border-collapse:collapse}th,td{border:1px solid #94a3b8;padding:7px;text-align:left;vertical-align:top}th{background:#e2e8f0} @page{size:A4 landscape;margin:12mm}@media print{body{margin:0}}</style></head><body><h1>Registro de uso · Sala de Enlaces</h1><p>Docente: "+esc(USER.nombre)+" · Generado: "+esc(new Date().toLocaleString("es-CL"))+"</p><p>En el diálogo de impresión, elige «Guardar como PDF» para descargarlo.</p><table><thead><tr><th>Fecha</th><th>Horario</th><th>Curso / asignatura</th><th>Estado</th><th>Entrada</th><th>Salida</th><th>Cierre y observaciones</th></tr></thead><tbody>"+filas+"</tbody></table></body></html>");
+ ventana.document.write("<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\"><title>Registro de uso - Sala de Enlaces</title><style>body{font:12px Arial,sans-serif;color:#172033;margin:24px}h1{font-size:20px;margin-bottom:4px}p{margin-top:0;color:#475569}table{width:100%;border-collapse:collapse}th,td{border:1px solid #94a3b8;padding:7px;text-align:left;vertical-align:top}th{background:#e2e8f0} @page{size:A4 landscape;margin:12mm}@media print{body{margin:0}}</style></head><body><h1>Registro de uso · Sala de Enlaces</h1><p>Docente: "+esc(USER.nombre)+" · Mes: "+esc(mesInformeUsos)+" · Generado: "+esc(new Date().toLocaleString("es-CL"))+"</p><p>En el diálogo de impresión, elige «Guardar como PDF» para descargarlo.</p><table><thead><tr><th>Fecha</th><th>Horario</th><th>Curso / asignatura</th><th>Estado</th><th>Entrada</th><th>Salida</th><th>Cierre y observaciones</th></tr></thead><tbody>"+filas+"</tbody></table></body></html>");
  ventana.document.close();ventana.focus();setTimeout(()=>ventana.print(),300)
 }
 /* ═════════ MIS RESERVAS ═════════ */
@@ -985,7 +986,7 @@ function vMis(){
  const hayErroresUso=usageQueue.some(item=>item.status==="error"),hayErroresCierre=closureQueue.some(item=>item.status==="error");
  return "<div class=\""+card+" mb-4 space-y-2 text-sm\"><b>Estado de tus solicitudes</b> · Enlaces 2026-12-16<p>Las solicitudes guardadas sin conexión aparecen como «Pendiente» y se enviarán al servidor cuando vuelva la conexión. Solo estarán registradas cuando tengan un ID del servidor; la aprobación depende del Encargado.</p><p>En una reserva aprobada de hoy puedes marcar entrada y salida a cualquier hora. Si no hay conexión, cada marca queda guardada aquí y se sincroniza después.</p>"+
   "<button id=\"refreshMine\" class=\"w-full rounded-xl bg-indigo-600 py-2.5 font-semibold text-white\" "+(mineLoading?"disabled":"")+">"+(mineLoading?"Actualizando…":"↻ Actualizar reservas")+"</button>"+
-  (mis.length?"<button id=\"exportUsagePdf\" type=\"button\" class=\"w-full rounded-xl border border-indigo-600 py-2.5 font-semibold text-indigo-700 dark:text-indigo-300\">Descargar registro PDF</button><button id=\"exportUsageCsv\" type=\"button\" class=\"mt-2 w-full rounded-xl border border-slate-400 py-2.5 font-semibold text-slate-700 dark:text-slate-200\">Descargar registro CSV</button>":"")+ 
+  (mis.length?"<label for=\"usage-report-month\" class=\"mt-2 block text-sm font-medium\">Mes del informe</label><input id=\"usage-report-month\" type=\"month\" value=\""+esc(mesInformeUsos)+"\" class=\"w-full rounded-xl border border-slate-300 p-2 dark:bg-slate-800\"><button id=\"exportUsagePdf\" type=\"button\" class=\"mt-2 w-full rounded-xl border border-indigo-600 py-2.5 font-semibold text-indigo-700 dark:text-indigo-300\">Descargar registro PDF</button><button id=\"exportUsageCsv\" type=\"button\" class=\"mt-2 w-full rounded-xl border border-slate-400 py-2.5 font-semibold text-slate-700 dark:text-slate-200\">Descargar registro CSV</button>":"")+ 
   (usageQueue.length?"<p role=\"status\" class=\"text-sm text-amber-700 dark:text-amber-200\">"+usageQueue.length+" marca(s) guardada(s) en este dispositivo; se enviarán al reconectar.</p>":"")+ 
   (usageQueueError?"<p role=\"alert\" class=\"text-sm text-rose-700 dark:text-rose-300\">"+esc(usageQueueError)+"</p>":"")+ 
   (hayErroresUso?"<button id=\"retryUsage\" class=\"w-full rounded-xl border border-rose-500 py-2.5 font-semibold text-rose-700 dark:text-rose-300\" "+(syncingUsages?"disabled":"")+">"+(syncingUsages?"Sincronizando…":"Reintentar registros de uso")+"</button>":"")+ 
@@ -1236,6 +1237,7 @@ document.addEventListener("click",async e=>{
 document.addEventListener("change",e=>{
  if(e.target.id==="chF"){guardaCampos();fm.falla=e.target.checked;fm.tipo=null;fm.r?sheetCierre():sheetRes()}
  else if(e.target.id==="chE"){guardaCampos();fm.esp=e.target.checked;sheetRes()}
+ else if(e.target.id==="usage-report-month"&&/^\d{4}-\d{2}$/.test(e.target.value))mesInformeUsos=e.target.value;
 });
 addEventListener("online",async()=>{
  if(!st.logged)return;
