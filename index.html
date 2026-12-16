@@ -83,6 +83,7 @@ body.booting{overflow:hidden}
 /* ═════════ CONFIGURACIÓN ═════════ */
 const PLAZO = 3;                       // Días hábiles de anticipación según el reglamento
 const API_URL = "https://script.google.com/macros/s/AKfycbzsmRArA48oOvmxDR7K6EugjjDYrZpDdhSksaohC2VSHf-K6Ih9vfMIy4FZuQ3cnjkCcA/exec";
+const APP_VERSION="Enlaces 2026-12-16";
 const FERIADOS = ["2026-12-08","2026-12-25","2027-01-01"]; // Agrega aquí los feriados (AAAA-MM-DD); no cuentan como días hábiles
 
 /* ═════════ UTILIDADES ═════════ */
@@ -942,6 +943,8 @@ async function sincronizarUsos(){
   return false
  }finally{syncingUsages=false;if(st.logged&&ME===usuarioSolicitado)render()}
 }
+function generarCsvUsos(){const reservas=RS().filter(r=>r.e===ME).sort((a,b)=>a.f.localeCompare(b.f)||a.b-b.b);const filas=[["Fecha","Horario","Curso","Asignatura","Estado","Entrada","Salida","Cierre","Observaciones"]];reservas.forEach(r=>{const registros=registrosUsoReserva(r),entrada=registros.find(x=>x.accion==="entrada"),salida=registros.find(x=>x.accion==="salida"),cierre=r.cierreDatos||{};filas.push([r.f,horaReserva(r),r.curso,r.asig,EST[r.est]?.[0]||r.est,entrada?horaUso(entrada):"",salida?horaUso(salida):"",cierre.estadoSala?(cierre.estadoSala==="requiere_aseo"?"Requiere aseo":"Sala ordenada"):"",cierre.observacion||""])});const csv="\ufeff"+filas.map(row=>row.map(v=>"\""+String(v??"").replace(/\"/g,"\"\"")+"\"").join(",")).join("\r\n"),blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="registro-sala-enlaces.csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast("Archivo CSV descargado.")}
+async function sincronizarTodo(){await Promise.all([sincronizarSolicitudes(),sincronizarUsos(),sincronizarCierres()]);await cargarMisReservas();render();toast("Sincronización completada.")}
 function generarPdfUsos(){
  const reservas=RS().filter(reserva=>reserva.e===ME).sort((a,b)=>a.f.localeCompare(b.f)||a.b-b.b);
  if(!reservas.length){toast("No hay reservas para incluir en el PDF.");return}
@@ -980,9 +983,9 @@ function vMis(){
    (puedeCerrar?"<button data-cierre=\""+r.id+"\" class=\"mt-3 w-full rounded-xl bg-indigo-600 py-3 text-base font-semibold text-white\">📝 Registrar cierre en este teléfono</button>":"")+datosCierre+"</div>"
  };
  const hayErroresUso=usageQueue.some(item=>item.status==="error"),hayErroresCierre=closureQueue.some(item=>item.status==="error");
- return "<div class=\""+card+" mb-4 space-y-2 text-sm\"><b>Estado de tus solicitudes</b><p>Las solicitudes guardadas sin conexión aparecen como «Pendiente» y se enviarán al servidor cuando vuelva la conexión. Solo estarán registradas cuando tengan un ID del servidor; la aprobación depende del Encargado.</p><p>En una reserva aprobada de hoy puedes marcar entrada y salida a cualquier hora. Si no hay conexión, cada marca queda guardada aquí y se sincroniza después.</p>"+
+ return "<div class=\""+card+" mb-4 space-y-2 text-sm\"><b>Estado de tus solicitudes</b> · Enlaces 2026-12-16<p>Las solicitudes guardadas sin conexión aparecen como «Pendiente» y se enviarán al servidor cuando vuelva la conexión. Solo estarán registradas cuando tengan un ID del servidor; la aprobación depende del Encargado.</p><p>En una reserva aprobada de hoy puedes marcar entrada y salida a cualquier hora. Si no hay conexión, cada marca queda guardada aquí y se sincroniza después.</p>"+
   "<button id=\"refreshMine\" class=\"w-full rounded-xl bg-indigo-600 py-2.5 font-semibold text-white\" "+(mineLoading?"disabled":"")+">"+(mineLoading?"Actualizando…":"↻ Actualizar reservas")+"</button>"+
-  (mis.length?"<button id=\"exportUsagePdf\" type=\"button\" class=\"w-full rounded-xl border border-indigo-600 py-2.5 font-semibold text-indigo-700 dark:text-indigo-300\">Descargar registro PDF</button>":"")+ 
+  (mis.length?"<button id=\"exportUsagePdf\" type=\"button\" class=\"w-full rounded-xl border border-indigo-600 py-2.5 font-semibold text-indigo-700 dark:text-indigo-300\">Descargar registro PDF</button><button id=\"exportUsageCsv\" type=\"button\" class=\"mt-2 w-full rounded-xl border border-slate-400 py-2.5 font-semibold text-slate-700 dark:text-slate-200\">Descargar registro CSV</button>":"")+ 
   (usageQueue.length?"<p role=\"status\" class=\"text-sm text-amber-700 dark:text-amber-200\">"+usageQueue.length+" marca(s) guardada(s) en este dispositivo; se enviarán al reconectar.</p>":"")+ 
   (usageQueueError?"<p role=\"alert\" class=\"text-sm text-rose-700 dark:text-rose-300\">"+esc(usageQueueError)+"</p>":"")+ 
   (hayErroresUso?"<button id=\"retryUsage\" class=\"w-full rounded-xl border border-rose-500 py-2.5 font-semibold text-rose-700 dark:text-rose-300\" "+(syncingUsages?"disabled":"")+">"+(syncingUsages?"Sincronizando…":"Reintentar registros de uso")+"</button>":"")+ 
@@ -1134,6 +1137,8 @@ document.addEventListener("click",async e=>{
  else if(id==="retryClosures"){closureQueue.forEach(cierre=>{if(cierre.status==="error"){cierre.status="queued";delete cierre.lastError}});guardarColaCierres();closureQueueError="";await sincronizarCierres()}
  else if("uso" in d){const reserva=RS().find(item=>String(item.backendId||"")===String(d.usoId||""));if(!reserva)toast("No se encontró la reserva para registrar el uso.");else await registrarUsoOffline(reserva,d.uso)}
  else if(id==="exportUsagePdf")generarPdfUsos()
+ else if(id==="exportUsageCsv")generarCsvUsos()
+ else if(id==="syncNow")sincronizarTodo()
  else if(id==="refreshSchedule"){const request=Promise.all([cargarDisponibilidad(HOY,45),cargarMisReservas()]);render();await request;if(st.tab==="horario")render()}
  else if(id==="retryAvailability"){const f=fm.f||st.dia,request=cargarDisponibilidad(f);if($("#ov").classList.contains("hidden"))render();else sheetRes();await request;if($("#ov").classList.contains("hidden"))render();else sheetRes()}
  else if(d.t){
