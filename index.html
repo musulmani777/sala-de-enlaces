@@ -396,7 +396,7 @@ const RS=()=>DB.reservas;
 const guardar=()=>{try{localStorage.setItem("se_db_v2",JSON.stringify(DB));return true}catch(e){return false}};
 let occupiedRemote=new Set(),pendingRemote=new Set(),remoteReservations=[],availabilityRange=null,availabilityLoading=false,availabilityError="",availabilityRequest=null;
 let requestQueue=[],requestQueueError="",serverAvailable=true,serverError="",syncingRequests=false,lastRequestId=null;
-let serverUsages=[],usageQueue=[],usageQueueError="",syncingUsages=false;
+let serverUsages=[],usageQueue=[],usageQueueError="",syncingUsages=false;let novedades=[],sugerenciasPendientes=[];
 let closureQueue=[],closureQueueError="",syncingClosures=false;
 const USAGE_QUEUE_PREFIX="sala-enlaces-usos:v1:";
 const CLOSURE_QUEUE_PREFIX="sala-enlaces-cierres:v1:";
@@ -711,7 +711,7 @@ function entrarConNombre(nombre,sesion,errorConexion=null){
  const nombreFinal=nombreNormalizado(sesion&&sesion.nombre||nombre);
  USER={admin:false,nombre:nombreFinal,sessionToken:sesion&&sesion.sessionToken||"",expiresAt:sesion?Number(sesion.expiresAt):0};
  ME=claveNombre(USER.nombre);st.logged=true;st.tab="agenda";fm={};
- cargarColaSolicitudes();cargarColaUsos();cargarColaCierres();restaurarReservasEnCola();activateNotifications();
+ cargarColaSolicitudes();cargarColaUsos();cargarColaCierres();cargarSugerencias();restaurarReservasEnCola();activateNotifications();cargarNovedades();sincronizarSugerencias();
  if(errorConexion)actualizarServidorCaido(errorConexion);else{serverAvailable=true;serverError=""}
  loginError="";render();
  Promise.all([cargarDisponibilidad(HOY),cargarMisReservas()]).then(()=>{if(st.logged)render()});
@@ -764,7 +764,7 @@ function vLogin(){
 
 /* ═════════ SHELL ═════════ */
 function shell(c){
- const T=[["agenda","📅","Agenda"],["horario","🕒","Horario"],["mis","🗒️","Mis reservas"],["fallas","🔧","Reportar"]];
+ const T=[["agenda","📅","Agenda"],["horario","🕒","Horario"],["mis","🗒️","Mis reservas"],["fallas","🔧","Reportar"],["novedades","📢","Novedades"]];
  if(esAdmin())T.push(["admin","🛠️","Encargado"]);
  $("#app").innerHTML=`<header class="sticky top-0 z-20 flex items-center gap-3 bg-indigo-700 px-4 py-3 text-white">
   <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-sm"><img src="images/logo-escuela.png" alt="Escuela Santa Filomena" class="h-full w-full object-contain"></div>
@@ -1109,11 +1109,18 @@ function confirma(titulo,detalle,solicitudId=""){
  abrirSheet();
 }
 
+async function cargarNovedades(){try{const d=await postJson({action:'novedades',perfil:'ENLACES'},15000);novedades=Array.isArray(d.novedades)?d.novedades:[]}catch(e){novedades=[]}}
+function claveSugerencias(){return 'se-sugerencias:'+encodeURIComponent(ME)}
+function cargarSugerencias(){try{sugerenciasPendientes=JSON.parse(localStorage.getItem(claveSugerencias())||'[]')||[]}catch(e){sugerenciasPendientes=[]}}
+function guardarSugerencias(){try{localStorage.setItem(claveSugerencias(),JSON.stringify(sugerenciasPendientes));return true}catch(e){return false}}
+async function sincronizarSugerencias(){if(!navigator.onLine||!USER||!sugerenciasPendientes.length)return;for(const item of [...sugerenciasPendientes]){try{await postJson({action:'sugerencia',mensaje:item.mensaje,nombre:USER.nombre},15000);sugerenciasPendientes=sugerenciasPendientes.filter(x=>x.id!==item.id);guardarSugerencias()}catch(e){break}}render()}
+async function enviarSugerencia(){const input=$('#sugerenciaTexto'),mensaje=input&&input.value.trim();if(!mensaje||mensaje.length<3){toast('Escribe una sugerencia.');return}const item={id:crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random(),mensaje,fecha:new Date().toISOString()};if(navigator.onLine){try{await postJson({action:'sugerencia',mensaje,nombre:USER.nombre},15000);input.value='';toast('Sugerencia enviada.');await cargarNovedades();render();return}catch(e){if(!e.retryable){toast(e.message||'No se pudo enviar la sugerencia.');return}}}sugerenciasPendientes.push(item);guardarSugerencias();input.value='';toast('Sugerencia guardada offline.');render()}
+function vNovedades(){var html=novedades.length?novedades.map(function(n){return '<article class="'+card+' mb-3"><div class="text-xs text-slate-500">'+esc(n.fecha||'')+'</div><h3 class="font-semibold">'+esc(n.titulo||'Actualización')+'</h3><p class="mt-1 text-sm">'+esc(n.mensaje||'')+'</p></article>'}).join(''):'<p class="text-sm text-slate-500">Cargando novedades…</p>';return '<h2 class="mb-3 text-lg font-semibold">Novedades y sugerencias</h2>'+html+'<section class="'+card+' mt-4"><h3 class="font-semibold">Enviar sugerencia</h3><p class="mt-1 text-sm text-slate-500">Escribe qué te gustaría agregar o mejorar.</p><textarea id="sugerenciaTexto" rows="4" maxlength="1000" class="mt-3 w-full rounded-xl border border-slate-300 p-3"></textarea><button id="sendSuggestion" type="button" class="mt-3 w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white">Enviar sugerencia</button>'+(sugerenciasPendientes.length?'<p class="mt-2 text-sm text-amber-700">'+sugerenciasPendientes.length+' sugerencia(s) pendiente(s).</p>':'')+'</section>'}
 /* ═════════ RENDER ═════════ */
 function render(){
  if(!st.logged)return vLogin();
  if(st.tab==="admin"&&!esAdmin())st.tab="agenda";
- shell(st.tab==="agenda"?vAgenda():st.tab==="horario"?vHorario():st.tab==="mis"?vMis():st.tab==="admin"?vAdmin():st.tab==="fallas"?vFallas():vAgenda());
+ shell(st.tab==="agenda"?vAgenda():st.tab==="horario"?vHorario():st.tab==="mis"?vMis():st.tab==="admin"?vAdmin():st.tab==="fallas"?vFallas():st.tab==="novedades"?vNovedades():vAgenda());
  renderNotifications();
 }
 
@@ -1138,6 +1145,7 @@ document.addEventListener("click",async e=>{
  else if("uso" in d){const reserva=RS().find(item=>String(item.backendId||"")===String(d.usoId||""));if(!reserva)toast("No se encontró la reserva para registrar el uso.");else await registrarUsoOffline(reserva,d.uso)}
  else if(id==="exportUsagePdf")generarPdfUsos()
  else if(id==="exportUsageCsv")generarCsvUsos()
+ else if(id==="sendSuggestion")enviarSugerencia()
  else if(id==="syncNow")sincronizarTodo()
  else if(id==="refreshSchedule"){const request=Promise.all([cargarDisponibilidad(HOY,45),cargarMisReservas()]);render();await request;if(st.tab==="horario")render()}
  else if(id==="retryAvailability"){const f=fm.f||st.dia,request=cargarDisponibilidad(f);if($("#ov").classList.contains("hidden"))render();else sheetRes();await request;if($("#ov").classList.contains("hidden"))render();else sheetRes()}
