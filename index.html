@@ -1183,7 +1183,12 @@ async function cargarNovedades(){
  if(st.tab==="novedades")render();
  try{
   const d=await postJson({action:'novedades',perfil:'ENLACES'},15000);
-  novedades=Array.isArray(d.novedades)?d.novedades:[];
+  novedades=Array.isArray(d.novedades)?d.novedades.map(function(n){
+   if(n&&n.id==="bienvenida"){
+    return {...n,titulo:"Bienvenido a Novedades",mensaje:"Aqu\u00ed podr\u00e1s consultar las novedades y cambios de Sala de Enlaces. Tambi\u00e9n puedes enviar tus ideas y sugerencias desde esta secci\u00f3n."};
+   }
+   return n;
+  }):[];
  }catch(e){
   novedades=[];novedadesError=mensajeApi(e.message||"No se pudieron cargar las novedades.");
  }finally{
