@@ -83,7 +83,7 @@ body.booting{overflow:hidden}
 <script>
 /* \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 CONFIGURACI\u00d3N \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 */
 const PLAZO = 3;                       // D\u00edas h\u00e1biles de anticipaci\u00f3n seg\u00fan el reglamento
-const API_URL = "https://script.google.com/macros/s/AKfycbx1LpP-AewloXagosuET0Bh9WE9OLjNQMASOCq2JixNEeHcYjFiQrKNiUcqhXOCmIo7IQ/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwTlYknKy9QvIB9bmKj6tN-L6pFqLc655Ho585cASGntDrFW6SCuBuQ7MJIfGSEoS_pKA/exec";
 const APP_VERSION="Enlaces 2026-12-17";
 const FERIADOS = ["2026-12-08","2026-12-25","2027-01-01"]; // Agrega aqu\u00ed los feriados (AAAA-MM-DD); no cuentan como d\u00edas h\u00e1biles
 
@@ -1225,11 +1225,12 @@ function vNovedades(){
    :novedades.length?novedades.map(function(n){
     return '<article class="'+card+' mb-3"><div class="text-xs text-slate-500">'+esc(n.fecha||"")+'</div><h3 class="font-semibold">'+esc(n.titulo||"Actualizaci\u00f3n")+'</h3><p class="mt-1 whitespace-pre-wrap text-sm leading-relaxed">'+esc(n.mensaje||"")+'</p></article>';
    }).join("")
-   :'<div class="'+card+' mb-3"><p class="text-sm text-slate-500">Todav\u00eda no hay novedades publicadas.</p></div>';
- return '<div class="mb-3 flex items-center justify-between gap-3"><h2 class="text-lg font-semibold">Novedades y sugerencias</h2><button id="refreshNovedades" type="button" class="min-h-11 rounded-lg px-3 text-sm font-semibold text-indigo-700 underline dark:text-indigo-300" '+(novedadesLoading?'disabled':'')+'>Actualizar</button></div>'+novedadesHtml+
- '<section class="'+card+' mt-4"><h3 class="font-semibold">Enviar sugerencia</h3><p class="mt-1 text-sm text-slate-500">Escribe qu\u00e9 te gustar\u00eda agregar o mejorar.</p>'+
- '<label for="sugerenciaTexto" class="mt-3 block text-sm font-medium">Tu sugerencia</label>'+
- '<textarea id="sugerenciaTexto" rows="5" maxlength="1000" class="mt-1 w-full rounded-xl border border-slate-300 bg-transparent p-3 leading-relaxed" placeholder="Ej.: agregaria un boton para repetir una reserva…" '+(sugerenciaEnviando?'disabled':'')+'>'+esc(sugerenciaTextoDraft)+'</textarea>'+
+   :'<div class="'+card+' mb-3"><p class="text-sm text-slate-600 dark:text-slate-300">A\u00fan no hay novedades publicadas. Aqu\u00ed aparecer\u00e1n los cambios y mejoras de Sala de Enlaces.</p></div>';
+ return '<div class="mb-3 flex items-center justify-between gap-3"><h2 class="text-lg font-semibold">Novedades y sugerencias</h2><button id="refreshNovedades" type="button" class="min-h-11 rounded-lg px-3 text-sm font-semibold text-indigo-700 underline dark:text-indigo-300" '+(novedadesLoading?'disabled':'')+'>Actualizar</button></div>'+
+ '<p class="mb-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">Consulta aqu\u00ed las novedades de la app y env\u00eda tus ideas para mejorarla.</p>'+novedadesHtml+
+ '<section class="'+card+' mt-4"><h3 class="font-semibold">Escribe una sugerencia</h3><p class="mt-1 text-sm text-slate-500">Cu\u00e9ntanos qu\u00e9 te gustar\u00eda agregar o c\u00f3mo podr\u00edamos mejorar esta app.</p>'+
+ '<label for="sugerenciaTexto" class="mt-3 block text-sm font-medium">Tu idea o sugerencia</label>'+
+ '<textarea id="sugerenciaTexto" rows="5" maxlength="1000" class="mt-1 w-full rounded-xl border border-slate-300 bg-transparent p-3 leading-relaxed" placeholder="Ejemplo: Me gustar\u00eda que la app permita repetir una reserva anterior." '+(sugerenciaEnviando?'disabled':'')+'>'+esc(sugerenciaTextoDraft)+'</textarea>'+
  '<p id="sugerenciaEstado" role="status" class="mt-2 min-h-[1.25rem] text-sm '+(sugerenciaMensaje.indexOf("correctamente")>=0||sugerenciaMensaje.indexOf("sin conexi\u00f3n")>=0?'text-emerald-700 dark:text-emerald-300':'text-slate-600 dark:text-slate-300')+'">'+esc(sugerenciaMensaje)+"</p>"+
  '<button id="sendSuggestion" type="button" class="mt-2 w-full rounded-xl bg-indigo-600 py-3.5 font-semibold text-white disabled:opacity-50" '+(sugerenciaEnviando?'disabled':'')+'>'+ (sugerenciaEnviando?"Enviando\u2026":"Enviar sugerencia")+'</button>'+
  (sugerenciasPendientes.length?'<p class="mt-3 text-sm text-amber-700 dark:text-amber-300">'+sugerenciasPendientes.length+' sugerencia(s) pendiente(s) de sincronizaci\u00f3n.</p>':'')+'</section>';
