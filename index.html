@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="app-version" content="2026-12-17.1">
 <title>Sala de Enlaces</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -84,7 +85,7 @@ body.booting{overflow:hidden}
 /* \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 CONFIGURACI\u00d3N \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 */
 const PLAZO = 3;                       // D\u00edas h\u00e1biles de anticipaci\u00f3n seg\u00fan el reglamento
 const API_URL = "https://script.google.com/macros/s/AKfycbwTlYknKy9QvIB9bmKj6tN-L6pFqLc655Ho585cASGntDrFW6SCuBuQ7MJIfGSEoS_pKA/exec";
-const APP_VERSION="Enlaces 2026-12-17";
+const APP_VERSION="2026-12-17.1";
 const FERIADOS = ["2026-12-08","2026-12-25","2027-01-01"]; // Agrega aqu\u00ed los feriados (AAAA-MM-DD); no cuentan como d\u00edas h\u00e1biles
 
 
@@ -1427,8 +1428,87 @@ document.addEventListener("click",async e=>{
  if(t.id==="inst"){if(dip){const d=dip;dip=null;d.prompt();const r=await d.userChoice;if(r.outcome==="accepted")toast("Instalando\u2026")}else guiaInstalar()}
  else if(t.id==="instX"){instOculto=true;try{sessionStorage.setItem("se_inst_x","1")}catch(x){}render()}
 });
-/* Service Worker opcional: si subes un sw.js junto a este archivo se activa el modo sin internet; si no, la app se instala igual. */
-if("serviceWorker"in navigator&&location.protocol.indexOf("http")===0)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+/* Actualizaciones PWA sin recarga automática de datos en uso */
+let appUpdateAvailable=false;
+let appUpdateWorker=null;
+
+
+function appUpdateBanner(){
+ let banner=document.getElementById("app-update-banner");
+ if(!banner){
+  banner=document.createElement("aside");
+  banner.id="app-update-banner";
+  banner.setAttribute("role","alert");
+  banner.className="fixed left-1/2 top-[calc(env(safe-area-inset-top,0px)+4.75rem)] z-[70] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-2xl bg-slate-950 p-3 text-white shadow-2xl";
+  banner.hidden=true;
+  document.body.appendChild(banner);
+ }
+ banner.hidden=!appUpdateAvailable;
+ if(!appUpdateAvailable)return;
+ banner.innerHTML='<div class="flex items-center gap-3"><div class="min-w-0 flex-1"><p class="font-semibold">Hay una nueva versión disponible</p><p class="mt-0.5 text-xs text-slate-300">Actualízala cuando quieras. Tus datos locales no se borrarán.</p></div><button id="app-update-now" type="button" class="min-h-11 shrink-0 rounded-xl bg-white px-3 py-2 text-sm font-bold text-slate-900">Actualizar</button><button id="app-update-later" type="button" class="min-h-11 shrink-0 rounded-xl border border-slate-600 px-3 py-2 text-sm">Ahora no</button></div>';
+ document.getElementById("app-update-now").addEventListener("click",activateAppUpdate);
+ document.getElementById("app-update-later").addEventListener("click",()=>{appUpdateAvailable=false;appUpdateBanner();});
+}
+
+
+function activateAppUpdate(){
+ if(appUpdateWorker){
+  appUpdateWorker.postMessage({type:"SKIP_WAITING"});
+  return;
+ }
+ location.reload();
+}
+
+
+async function checkAppUpdate(){
+ if(navigator.onLine===false)return;
+ try{
+  const response=await fetch(`./index.html?app-version=${Date.now()}`,{cache:"no-store",headers:{"Cache-Control":"no-cache"}});
+  if(!response.ok)return;
+  const html=await response.text();
+  const match=/<meta\s+name=["']app-version["']\s+content=["']([^"']+)["']/.exec(html);
+  if(match&&match[1]!==APP_VERSION){
+   appUpdateAvailable=true;appUpdateBanner();
+  }
+ }catch(error){
+  console.error("No se pudo comprobar la actualización:",error);
+ }
+}
+
+
+if("serviceWorker"in navigator&&location.protocol.indexOf("http")===0){
+ addEventListener("load",async()=>{
+  try{
+   const registration=await navigator.serviceWorker.register("sw.js");
+   await checkAppUpdate();
+   registration.addEventListener("updatefound",()=>{
+    const worker=registration.installing;
+    if(!worker)return;
+    worker.addEventListener("statechange",()=>{
+     if(worker.state==="installed"&&navigator.serviceWorker.controller){
+      appUpdateWorker=worker;appUpdateAvailable=true;appUpdateBanner();
+     }
+    });
+   });
+   navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(appUpdateAvailable)location.reload();
+   });
+   registration.update().catch(()=>{});
+  }catch(error){
+   console.error("No se pudo iniciar el Service Worker:",error);
+  }
+ });
+}else{
+ checkAppUpdate();
+}
+
+
+document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState==="visible")checkAppUpdate();
+});
+addEventListener("pageshow",()=>checkAppUpdate());
+addEventListener("online",()=>checkAppUpdate());
+setInterval(checkAppUpdate,15*60*1000);
 
 
 const bootScreen=$("#boot-screen");
