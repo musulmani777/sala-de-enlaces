@@ -72,24 +72,26 @@ body.booting{overflow:hidden}
   </div>
  </div>
  <div class="boot-caption">ENCENDIENDO EQUIPO</div>
- <button id="boot-skip" class="boot-skip" type="button">Saltar animaci&#243;n</button>
+ <button id="boot-skip" class="boot-skip" type="button">Saltar animación</button>
 </div>
 <div id="app" aria-hidden="true" tabindex="-1" class="mx-auto min-h-screen max-w-md"></div>
 <div id="ov" class="fixed inset-0 z-40 hidden bg-black/50"></div>
-<section id="sh" hidden inert role="dialog" aria-modal="true" aria-label="Panel de la aplicaci&#243;n" aria-hidden="true" tabindex="-1" class="sheet fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[92vh] max-w-md translate-y-full overflow-y-auto rounded-t-3xl bg-white p-4 dark:bg-slate-900" style="padding-bottom:calc(1rem + env(safe-area-inset-bottom,0px))"></section>
+<section id="sh" hidden inert role="dialog" aria-modal="true" aria-label="Panel de la aplicación" aria-hidden="true" tabindex="-1" class="sheet fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[92vh] max-w-md translate-y-full overflow-y-auto rounded-t-3xl bg-white p-4 dark:bg-slate-900" style="padding-bottom:calc(1rem + env(safe-area-inset-bottom,0px))"></section>
 <div id="toast" role="status" aria-live="polite" class="fixed left-1/2 top-16 z-[60] hidden -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-900 px-4 py-2 text-sm text-white shadow-lg"></div>
 
-<script>
-/* \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 CONFIGURACI\u00d3N \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 */
-const PLAZO = 3;                       // D\u00edas h\u00e1biles de anticipaci\u00f3n seg\u00fan el reglamento
-const API_URL = "https://script.google.com/macros/s/AKfycbzsmRArA48oOvmxDR7K6EugjjDYrZpDdhSksaohC2VSHf-K6Ih9vfMIy4FZuQ3cnjkCcA/exec";
-const APP_VERSION="Enlaces 2026-12-17";
-const FERIADOS = ["2026-12-08","2026-12-25","2027-01-01"]; // Agrega aqu\u00ed los feriados (AAAA-MM-DD); no cuentan como d\u00edas h\u00e1biles
 
-/* \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 UTILIDADES \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 */
+<script>
+/* ═════════ CONFIGURACIÓN ═════════ */
+const PLAZO = 3;                       // Días hábiles de anticipación según el reglamento
+const API_URL = "https://script.google.com/macros/s/AKfycbx1LpP-AewloXagosuET0Bh9WE9OLjNQMASOCq2JixNEeHcYjFiQrKNiUcqhXOCmIo7IQ/exec";
+const APP_VERSION="Enlaces 2026-12-17";
+const FERIADOS = ["2026-12-08","2026-12-25","2027-01-01"]; // Agrega aquí los feriados (AAAA-MM-DD); no cuentan como días hábiles
+
+
+/* ═════════ UTILIDADES ═════════ */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const MENSAJES_API={nombre_requerido:"Escribe tu nombre y apellido.",sesion_requerida:"Inicia sesi\u00f3n nuevamente.",sesion_vencida:"Tu sesi\u00f3n venci\u00f3. Vuelve a ingresar.",solo_administrador:"El acceso de encargado est\u00e1 restringido.",estado_no_pendiente:"Esta solicitud ya fue revisada. Actualiza la lista.",motivo_requerido:"Escribe un motivo breve para rechazar la reserva.",bloque_ocupado:"Ese horario o parte de las 2 horas solicitadas ya fue reservado. Elige otro.",bloque_disponible:"Ese horario ya no est\u00e1 ocupado; actualiza la agenda para solicitarlo directamente.",limite_lista_espera:"Puedes tener hasta 5 horarios activos en la lista de espera.",horario_fuera_jornada:"Ese inicio no permite completar 2 horas antes del cierre de la sala.",horario_pasado:"No puedes entrar a la lista para un horario que ya comenz\u00f3.",conflicto_reserva:"Esta solicitud se cruza con otra reserva aprobada; no se puede aprobar ese horario.",uso_no_permitido:"Solo se registra el uso de una reserva aprobada para hoy.",entrada_ya_registrada:"La entrada ya fue registrada para esta reserva.",entrada_requerida:"Registra la entrada antes de registrar la salida.",uso_finalizado:"La salida ya fue registrada; el uso est\u00e1 cerrado.",uso_id_repetido:"No se pudo identificar de forma \u00fanica esta marca. Intenta actualizar tus reservas.",uso_id_invalido:"El identificador de registro no es v\u00e1lido.",accion_uso_invalida:"El tipo de marca no es v\u00e1lido.",cierre_ya_registrado:"El cierre ya se sincroniz\u00f3 con otros datos. Actualiza y revisa el registro.",estado_no_permitido:"Solo puedes cerrar una reserva aprobada que ya se realiz\u00f3."};
+const MENSAJES_API={nombre_requerido:"Escribe tu nombre y apellido.",sesion_requerida:"Inicia sesión nuevamente.",sesion_vencida:"Tu sesión venció. Vuelve a ingresar.",solo_administrador:"El acceso de encargado está restringido.",estado_no_pendiente:"Esta solicitud ya fue revisada. Actualiza la lista.",motivo_requerido:"Escribe un motivo breve para rechazar la reserva.",bloque_ocupado:"Ese horario o parte de las 2 horas solicitadas ya fue reservado. Elige otro.",bloque_disponible:"Ese horario ya no está ocupado; actualiza la agenda para solicitarlo directamente.",limite_lista_espera:"Puedes tener hasta 5 horarios activos en la lista de espera.",horario_fuera_jornada:"Ese inicio no permite completar 2 horas antes del cierre de la sala.",horario_pasado:"No puedes entrar a la lista para un horario que ya comenzó.",conflicto_reserva:"Esta solicitud se cruza con otra reserva aprobada; no se puede aprobar ese horario.",uso_no_permitido:"Solo se registra el uso de una reserva aprobada para hoy.",entrada_ya_registrada:"La entrada ya fue registrada para esta reserva.",entrada_requerida:"Registra la entrada antes de registrar la salida.",uso_finalizado:"La salida ya fue registrada; el uso está cerrado.",uso_id_repetido:"No se pudo identificar de forma única esta marca. Intenta actualizar tus reservas.",uso_id_invalido:"El identificador de registro no es válido.",accion_uso_invalida:"El tipo de marca no es válido.",cierre_ya_registrado:"El cierre ya se sincronizó con otros datos. Actualiza y revisa el registro.",estado_no_permitido:"Solo puedes cerrar una reserva aprobada que ya se realizó."};
 const mensajeApi=error=>MENSAJES_API[error]||error;
 const claveNombre=nombre=>nombreNormalizado(nombre).toLocaleLowerCase("es-CL");
 const BL=[["08:00","08:45"],["08:45","09:30"],["09:50","10:35"],["10:35","11:20"],["11:40","12:25"],["12:25","13:10"],["13:55","14:40"],["14:40","15:25"]];
@@ -99,80 +101,80 @@ const horaTexto=m=>`${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).p
 const horaFinReserva=b=>{const inicio=minutosHora(BL[b-1]?.[0]);return inicio===null?null:horaTexto(inicio+DURACION_RESERVA_MIN)};
 const bloquePermiteReserva=b=>{const fin=horaFinReserva(b),cierre=minutosHora(HORA_CIERRE);return fin!==null&&cierre!==null&&minutosHora(fin)<=cierre};
 const bloquesAfectadosReserva=b=>{const inicio=minutosHora(BL[b-1]?.[0]);if(inicio===null)return[];const fin=inicio+DURACION_RESERVA_MIN;return BL.reduce((out,h,i)=>{const a=minutosHora(h[0]),z=minutosHora(h[1]);if(a!==null&&z!==null&&inicio<z&&a<fin)out.push(i+1);return out},[])};
-const horaReserva=r=>`${r.horaInicio||BL[r.b-1]?.[0]||"?"}\u2013${r.horaFin||BL[r.b-1]?.[1]||"?"}`;
-const duracionReserva=r=>{const inicio=minutosHora(r.horaInicio||BL[r.b-1]?.[0]),fin=minutosHora(r.horaFin||BL[r.b-1]?.[1]);if(inicio===null||fin===null||fin<=inicio)return"duraci\u00f3n no disponible";const total=fin-inicio,h=Math.floor(total/60),m=total%60;return h&&m?`${h} h ${m} min`:h?`${h} h`:`${m} min`};
-const DN=["Lun","Mar","Mi\u00e9","Jue","Vie"];
+const horaReserva=r=>`${r.horaInicio||BL[r.b-1]?.[0]||"?"}–${r.horaFin||BL[r.b-1]?.[1]||"?"}`;
+const duracionReserva=r=>{const inicio=minutosHora(r.horaInicio||BL[r.b-1]?.[0]),fin=minutosHora(r.horaFin||BL[r.b-1]?.[1]);if(inicio===null||fin===null||fin<=inicio)return"duración no disponible";const total=fin-inicio,h=Math.floor(total/60),m=total%60;return h&&m?`${h} h ${m} min`:h?`${h} h`:`${m} min`};
+const DN=["Lun","Mar","Mié","Jue","Vie"];
 const TIPOS=["No enciende","Mouse","Teclado","Pantalla","Red","Otro"];
 const HORARIO_NOVIEMBRE=[
- {desde:"2026-11-02",hasta:"2026-11-06",titulo:"2\u20136 de noviembre",dias:["Lunes \u00b7 02/11","Martes \u00b7 03/11","Mi\u00e9rcoles \u00b7 04/11","Jueves \u00b7 05/11","Viernes \u00b7 06/11"],filas:[
-  {hora:"08:00\u201308:45",celdas:["5\u00b0A DIA socioemocional","Carolina 7A","Carolina 7B","Carolina 8A","Carolina 8B"]},
-  {hora:"08:45\u201309:30",celdas:["5\u00b0A DIA socioemocional","Carolina 7A","Carolina 7B","Carolina 8A","Carolina 8B"]},
-  {hora:"09:30\u201309:50",comun:"RECREO (1\u00b0 Y 2\u00b0 Ciclo)"},
-  {hora:"09:50\u201310:35",celdas:["6\u00b0A DIA matem\u00e1ticas","5\u00b0A DIA lectura","Carolina 8B","Carolina 7A","Carolina 7B"]},
-  {hora:"10:35\u201311:20",celdas:["6\u00b0A DIA matem\u00e1ticas","5\u00b0A DIA lectura","Carolina 8B","Carolina 7A","Carolina 7B"]},
-  {hora:"11:20\u201311:40",comun:"RECREO 1\u00b0 Ciclo (11:20 a 11:30) \u00b7 2\u00b0 Ciclo (11:20 a 11:40)"},
-  {hora:"11:40\u201312:25",celdas:["5\u00b0B DIA socioemocional","Ximena 1B (11:40 a 12:15)","7\u00b0A DIA matem\u00e1ticas","","Carolina 8A"]},
-  {hora:"12:25\u201313:10",celdas:["5\u00b0B DIA socioemocional","Ximena 1B (13:00 a 13:45)","7\u00b0A DIA matem\u00e1ticas","","Carolina 8A"]},
-  {hora:"12:15\u201313:00",comun:"Almuerzo 1\u00b0 Ciclo"},
-  {hora:"13:10\u201313:55",comun:"Almuerzo 2\u00b0 Ciclo"},
-  {hora:"13:55\u201314:40",celdas:["8\u00b0A DIA socioemocional","Carolina 7B","","Franco 8B",""]},
-  {hora:"14:40\u201315:25",celdas:["8\u00b0A DIA socioemocional","Carolina 7B","","Franco 8B",""]}
+ {desde:"2026-11-02",hasta:"2026-11-06",titulo:"2–6 de noviembre",dias:["Lunes · 02/11","Martes · 03/11","Miércoles · 04/11","Jueves · 05/11","Viernes · 06/11"],filas:[
+  {hora:"08:00–08:45",celdas:["5°A DIA socioemocional","Carolina 7A","Carolina 7B","Carolina 8A","Carolina 8B"]},
+  {hora:"08:45–09:30",celdas:["5°A DIA socioemocional","Carolina 7A","Carolina 7B","Carolina 8A","Carolina 8B"]},
+  {hora:"09:30–09:50",comun:"RECREO (1° Y 2° Ciclo)"},
+  {hora:"09:50–10:35",celdas:["6°A DIA matemáticas","5°A DIA lectura","Carolina 8B","Carolina 7A","Carolina 7B"]},
+  {hora:"10:35–11:20",celdas:["6°A DIA matemáticas","5°A DIA lectura","Carolina 8B","Carolina 7A","Carolina 7B"]},
+  {hora:"11:20–11:40",comun:"RECREO 1° Ciclo (11:20 a 11:30) · 2° Ciclo (11:20 a 11:40)"},
+  {hora:"11:40–12:25",celdas:["5°B DIA socioemocional","Ximena 1B (11:40 a 12:15)","7°A DIA matemáticas","","Carolina 8A"]},
+  {hora:"12:25–13:10",celdas:["5°B DIA socioemocional","Ximena 1B (13:00 a 13:45)","7°A DIA matemáticas","","Carolina 8A"]},
+  {hora:"12:15–13:00",comun:"Almuerzo 1° Ciclo"},
+  {hora:"13:10–13:55",comun:"Almuerzo 2° Ciclo"},
+  {hora:"13:55–14:40",celdas:["8°A DIA socioemocional","Carolina 7B","","Franco 8B",""]},
+  {hora:"14:40–15:25",celdas:["8°A DIA socioemocional","Carolina 7B","","Franco 8B",""]}
  ]},
- {desde:"2026-11-09",hasta:"2026-11-13",titulo:"9\u201313 de noviembre",dias:["Lunes \u00b7 09/11","Martes \u00b7 10/11","Mi\u00e9rcoles \u00b7 11/11","Jueves \u00b7 12/11","Viernes \u00b7 13/11"],filas:[
-  {hora:"08:00\u201308:45",celdas:["6\u00b0A DIA lectura","5\u00b0A DIA Historia","5\u00b0A DIA matem\u00e1ticas","7\u00b0B DIA matem\u00e1ticas","8\u00b0B DIA lectura"]},
-  {hora:"08:45\u201309:30",celdas:["6\u00b0A DIA lectura","5\u00b0A DIA Historia","5\u00b0A DIA matem\u00e1ticas","7\u00b0B DIA matem\u00e1ticas","8\u00b0B DIA lectura"]},
-  {hora:"09:30\u201309:50",comun:"RECREO (1\u00b0 Y 2\u00b0 Ciclo)"},
-  {hora:"09:50\u201310:35",celdas:["8\u00b0A DIA lectura","8\u00b0B DIA matem\u00e1ticas","","8\u00b0A DIA matem\u00e1ticas","7\u00b0B DIA lectura"]},
-  {hora:"10:35\u201311:20",celdas:["8\u00b0A DIA lectura","8\u00b0B DIA matem\u00e1ticas","","8\u00b0A DIA matem\u00e1ticas","7\u00b0B DIA lectura"]},
-  {hora:"11:20\u201311:40",comun:"RECREO 1\u00b0 Ciclo (11:20 a 11:30) \u00b7 2\u00b0 Ciclo (11:20 a 11:40)"},
-  {hora:"11:40\u201312:25",celdas:["7\u00b0A DIA lectura","6\u00b0B DIA lectura","6\u00b0B DIA matem\u00e1ticas","7\u00b0B DIA socioemocional","5\u00b0B DIA Ciencias Nat"]},
-  {hora:"12:25\u201313:10",celdas:["7\u00b0A DIA lectura","6\u00b0B DIA lectura","6\u00b0B DIA matem\u00e1ticas","7\u00b0B DIA socioemocional","5\u00b0B DIA Ciencias Nat"]},
-  {hora:"12:15\u201313:00",comun:"Almuerzo 1\u00b0 Ciclo"},
-  {hora:"13:10\u201313:55",comun:"Almuerzo 2\u00b0 Ciclo"},
-  {hora:"13:55\u201314:40",celdas:["5\u00b0B DIA Historia","5\u00b0B DIA matem\u00e1ticas","5\u00b0B DIA lectura","8\u00b0B DIA socioemocional",""]},
-  {hora:"14:40\u201315:25",celdas:["5\u00b0B DIA Historia","5\u00b0B DIA matem\u00e1ticas","5\u00b0B DIA lectura","8\u00b0B DIA socioemocional",""]}
+ {desde:"2026-11-09",hasta:"2026-11-13",titulo:"9–13 de noviembre",dias:["Lunes · 09/11","Martes · 10/11","Miércoles · 11/11","Jueves · 12/11","Viernes · 13/11"],filas:[
+  {hora:"08:00–08:45",celdas:["6°A DIA lectura","5°A DIA Historia","5°A DIA matemáticas","7°B DIA matemáticas","8°B DIA lectura"]},
+  {hora:"08:45–09:30",celdas:["6°A DIA lectura","5°A DIA Historia","5°A DIA matemáticas","7°B DIA matemáticas","8°B DIA lectura"]},
+  {hora:"09:30–09:50",comun:"RECREO (1° Y 2° Ciclo)"},
+  {hora:"09:50–10:35",celdas:["8°A DIA lectura","8°B DIA matemáticas","","8°A DIA matemáticas","7°B DIA lectura"]},
+  {hora:"10:35–11:20",celdas:["8°A DIA lectura","8°B DIA matemáticas","","8°A DIA matemáticas","7°B DIA lectura"]},
+  {hora:"11:20–11:40",comun:"RECREO 1° Ciclo (11:20 a 11:30) · 2° Ciclo (11:20 a 11:40)"},
+  {hora:"11:40–12:25",celdas:["7°A DIA lectura","6°B DIA lectura","6°B DIA matemáticas","7°B DIA socioemocional","5°B DIA Ciencias Nat"]},
+  {hora:"12:25–13:10",celdas:["7°A DIA lectura","6°B DIA lectura","6°B DIA matemáticas","7°B DIA socioemocional","5°B DIA Ciencias Nat"]},
+  {hora:"12:15–13:00",comun:"Almuerzo 1° Ciclo"},
+  {hora:"13:10–13:55",comun:"Almuerzo 2° Ciclo"},
+  {hora:"13:55–14:40",celdas:["5°B DIA Historia","5°B DIA matemáticas","5°B DIA lectura","8°B DIA socioemocional",""]},
+  {hora:"14:40–15:25",celdas:["5°B DIA Historia","5°B DIA matemáticas","5°B DIA lectura","8°B DIA socioemocional",""]}
  ]},
- {desde:"2026-11-16",hasta:"2026-11-20",titulo:"16\u201320 de noviembre",dias:["Lunes \u00b7 16/11","Martes \u00b7 17/11","Mi\u00e9rcoles \u00b7 18/11","Jueves \u00b7 19/11","Viernes \u00b7 20/11"],filas:[
-  {hora:"08:00\u201308:45",celdas:["4\u00b0A DIA lectura","3\u00b0A DIA lectura","4\u00b0A DIA matem\u00e1ticas","3\u00b0B DIA lectura","7\u00b0B DIA Ciencias Nat"]},
-  {hora:"08:45\u201309:30",celdas:["4\u00b0A DIA lectura","3\u00b0A DIA lectura","4\u00b0A DIA matem\u00e1ticas","3\u00b0B DIA lectura","7\u00b0B DIA Ciencias Nat"]},
-  {hora:"09:30\u201309:50",comun:"RECREO (1\u00b0 Y 2\u00b0 Ciclo)"},
-  {hora:"09:50\u201310:35",celdas:["4\u00b0B DIA lectura","8\u00b0A DIA Ciencias Nat","3\u00b0A DIA matem\u00e1ticas","4\u00b0B DIA matem\u00e1ticas","3\u00b0B DIA matem\u00e1ticas"]},
-  {hora:"10:35\u201311:20",celdas:["4\u00b0B DIA lectura","8\u00b0A DIA Ciencias Nat","3\u00b0A DIA matem\u00e1ticas","4\u00b0B DIA matem\u00e1ticas","3\u00b0B DIA matem\u00e1ticas"]},
-  {hora:"11:20\u201311:40",comun:"RECREO 1\u00b0 Ciclo (11:20 a 11:30) \u00b7 2\u00b0 Ciclo (11:20 a 11:40)"},
-  {hora:"11:40\u201312:25",celdas:["7\u00b0B DIA Historia","Ximena 1B (11:30 a 12:15)","6\u00b0A DIA Ciencias Nat","4\u00b0A DIA socioemocional (11:30 a 12:15)","7\u00b0A DIA Historia"]},
-  {hora:"12:25\u201313:10",celdas:["7\u00b0B DIA Historia","","6\u00b0A DIA Ciencias Nat","","7\u00b0A DIA Historia"]},
-  {hora:"12:15\u201313:00",comun:"Almuerzo 1\u00b0 Ciclo"},
-  {hora:"13:10\u201313:55",comun:"Almuerzo 2\u00b0 Ciclo"},
-  {hora:"13:55\u201314:40",celdas:["5\u00b0A DIA LECTURA","6\u00b0B DIA socioemocional","4\u00b0B dia socioemocional","",""]},
-  {hora:"14:40\u201315:25",celdas:["5\u00b0A DIA LECTURA","6\u00b0B DIA socioemocional","4\u00b0B dia socioemocional","",""]}
+ {desde:"2026-11-16",hasta:"2026-11-20",titulo:"16–20 de noviembre",dias:["Lunes · 16/11","Martes · 17/11","Miércoles · 18/11","Jueves · 19/11","Viernes · 20/11"],filas:[
+  {hora:"08:00–08:45",celdas:["4°A DIA lectura","3°A DIA lectura","4°A DIA matemáticas","3°B DIA lectura","7°B DIA Ciencias Nat"]},
+  {hora:"08:45–09:30",celdas:["4°A DIA lectura","3°A DIA lectura","4°A DIA matemáticas","3°B DIA lectura","7°B DIA Ciencias Nat"]},
+  {hora:"09:30–09:50",comun:"RECREO (1° Y 2° Ciclo)"},
+  {hora:"09:50–10:35",celdas:["4°B DIA lectura","8°A DIA Ciencias Nat","3°A DIA matemáticas","4°B DIA matemáticas","3°B DIA matemáticas"]},
+  {hora:"10:35–11:20",celdas:["4°B DIA lectura","8°A DIA Ciencias Nat","3°A DIA matemáticas","4°B DIA matemáticas","3°B DIA matemáticas"]},
+  {hora:"11:20–11:40",comun:"RECREO 1° Ciclo (11:20 a 11:30) · 2° Ciclo (11:20 a 11:40)"},
+  {hora:"11:40–12:25",celdas:["7°B DIA Historia","Ximena 1B (11:30 a 12:15)","6°A DIA Ciencias Nat","4°A DIA socioemocional (11:30 a 12:15)","7°A DIA Historia"]},
+  {hora:"12:25–13:10",celdas:["7°B DIA Historia","","6°A DIA Ciencias Nat","","7°A DIA Historia"]},
+  {hora:"12:15–13:00",comun:"Almuerzo 1° Ciclo"},
+  {hora:"13:10–13:55",comun:"Almuerzo 2° Ciclo"},
+  {hora:"13:55–14:40",celdas:["5°A DIA LECTURA","6°B DIA socioemocional","4°B dia socioemocional","",""]},
+  {hora:"14:40–15:25",celdas:["5°A DIA LECTURA","6°B DIA socioemocional","4°B dia socioemocional","",""]}
  ]},
- {desde:"2026-11-23",hasta:"2026-11-27",titulo:"23\u201327 de noviembre",dias:["Lunes \u00b7 23/11","Martes \u00b7 24/11","Mi\u00e9rcoles \u00b7 25/11","Jueves \u00b7 26/11","Viernes \u00b7 27/11"],filas:[
-  {hora:"08:00\u201308:45",celdas:["2\u00b0A DIA lectura","2\u00b0A DIA matem\u00e1ticas","2\u00b0B DIA matem\u00e1ticas","2\u00b0B DIA lectura","1\u00b0A DIA lectura"]},
-  {hora:"08:45\u201309:30",celdas:["2\u00b0A DIA lectura","2\u00b0A DIA matem\u00e1ticas","2\u00b0B DIA matem\u00e1ticas","2\u00b0B DIA lectura","1\u00b0A DIA lectura"]},
-  {hora:"09:30\u201309:50",comun:"RECREO (1\u00b0 Y 2\u00b0 Ciclo)"},
-  {hora:"09:50\u201310:35",celdas:["1\u00b0B DIA lectura","1\u00b0A DIA matem\u00e1ticas","6\u00b0B DIA Historia","1\u00b0B DIA matem\u00e1ticas","8\u00b0B DIA Historia"]},
-  {hora:"10:35\u201311:20",celdas:["1\u00b0B DIA lectura","1\u00b0A DIA matem\u00e1ticas","6\u00b0B DIA Historia","1\u00b0B DIA matem\u00e1ticas","8\u00b0B DIA Historia"]},
-  {hora:"11:20\u201311:40",comun:"RECREO 1\u00b0 Ciclo (11:20 a 11:30) \u00b7 2\u00b0 Ciclo (11:20 a 11:40)"},
-  {hora:"11:40\u201312:25",celdas:["","8\u00b0A DIA Historia","Darinka","7\u00b0A DIA Ciencias Nat.","7A Alexis"]},
-  {hora:"12:25\u201313:10",celdas:["","8\u00b0A DIA Historia","Darinka","7\u00b0A DIA Ciencias Nat.","7A Alexis"]},
-  {hora:"12:15\u201313:00",comun:"Almuerzo 1\u00b0 Ciclo"},
-  {hora:"13:10\u201313:55",comun:"Almuerzo 2\u00b0 Ciclo"},
-  {hora:"13:55\u201314:40",celdas:["Ximena 1B","6\u00b0A DIA socioemocional","6\u00b0A DIA Historia","7\u00b0A DIA socioemocional",""]},
-  {hora:"14:40\u201315:25",celdas:["Ximena 1B","6\u00b0A DIA socioemocional","6\u00b0A DIA Historia","7\u00b0A DIA socioemocional",""]}
+ {desde:"2026-11-23",hasta:"2026-11-27",titulo:"23–27 de noviembre",dias:["Lunes · 23/11","Martes · 24/11","Miércoles · 25/11","Jueves · 26/11","Viernes · 27/11"],filas:[
+  {hora:"08:00–08:45",celdas:["2°A DIA lectura","2°A DIA matemáticas","2°B DIA matemáticas","2°B DIA lectura","1°A DIA lectura"]},
+  {hora:"08:45–09:30",celdas:["2°A DIA lectura","2°A DIA matemáticas","2°B DIA matemáticas","2°B DIA lectura","1°A DIA lectura"]},
+  {hora:"09:30–09:50",comun:"RECREO (1° Y 2° Ciclo)"},
+  {hora:"09:50–10:35",celdas:["1°B DIA lectura","1°A DIA matemáticas","6°B DIA Historia","1°B DIA matemáticas","8°B DIA Historia"]},
+  {hora:"10:35–11:20",celdas:["1°B DIA lectura","1°A DIA matemáticas","6°B DIA Historia","1°B DIA matemáticas","8°B DIA Historia"]},
+  {hora:"11:20–11:40",comun:"RECREO 1° Ciclo (11:20 a 11:30) · 2° Ciclo (11:20 a 11:40)"},
+  {hora:"11:40–12:25",celdas:["","8°A DIA Historia","Darinka","7°A DIA Ciencias Nat.","7A Alexis"]},
+  {hora:"12:25–13:10",celdas:["","8°A DIA Historia","Darinka","7°A DIA Ciencias Nat.","7A Alexis"]},
+  {hora:"12:15–13:00",comun:"Almuerzo 1° Ciclo"},
+  {hora:"13:10–13:55",comun:"Almuerzo 2° Ciclo"},
+  {hora:"13:55–14:40",celdas:["Ximena 1B","6°A DIA socioemocional","6°A DIA Historia","7°A DIA socioemocional",""]},
+  {hora:"14:40–15:25",celdas:["Ximena 1B","6°A DIA socioemocional","6°A DIA Historia","7°A DIA socioemocional",""]}
  ]},
- {desde:"2026-11-30",hasta:"2026-11-30",titulo:"30 de noviembre",dias:["Lunes \u00b7 30/11"],filas:[
-  {hora:"08:00\u201308:45",celdas:["6\u00b0B DIA Ciencias Nat"]},
-  {hora:"08:45\u201309:30",celdas:["6\u00b0B DIA Ciencias Nat"]},
-  {hora:"09:30\u201309:50",comun:"RECREO (1\u00b0 Y 2\u00b0 Ciclo)"},
-  {hora:"09:50\u201310:35",celdas:["8\u00b0B DIA Ciencias Nat"]},
-  {hora:"10:35\u201311:20",celdas:["8\u00b0B DIA Ciencias Nat"]},
-  {hora:"11:20\u201311:40",comun:"RECREO 1\u00b0 Ciclo (11:20 a 11:30) \u00b7 2\u00b0 Ciclo (11:20 a 11:40)"},
-  {hora:"11:40\u201312:25",celdas:["5\u00b0A DIA Ciencias Nat"]},
-  {hora:"12:25\u201313:10",celdas:["5\u00b0A DIA Ciencias Nat"]},
-  {hora:"12:15\u201313:00",comun:"Almuerzo 1\u00b0 Ciclo"},
-  {hora:"13:10\u201313:55",comun:"Almuerzo 2\u00b0 Ciclo"},
-  {hora:"13:55\u201314:40",celdas:[""]},
-  {hora:"14:40\u201315:25",celdas:[""]}
+ {desde:"2026-11-30",hasta:"2026-11-30",titulo:"30 de noviembre",dias:["Lunes · 30/11"],filas:[
+  {hora:"08:00–08:45",celdas:["6°B DIA Ciencias Nat"]},
+  {hora:"08:45–09:30",celdas:["6°B DIA Ciencias Nat"]},
+  {hora:"09:30–09:50",comun:"RECREO (1° Y 2° Ciclo)"},
+  {hora:"09:50–10:35",celdas:["8°B DIA Ciencias Nat"]},
+  {hora:"10:35–11:20",celdas:["8°B DIA Ciencias Nat"]},
+  {hora:"11:20–11:40",comun:"RECREO 1° Ciclo (11:20 a 11:30) · 2° Ciclo (11:20 a 11:40)"},
+  {hora:"11:40–12:25",celdas:["5°A DIA Ciencias Nat"]},
+  {hora:"12:25–13:10",celdas:["5°A DIA Ciencias Nat"]},
+  {hora:"12:15–13:00",comun:"Almuerzo 1° Ciclo"},
+  {hora:"13:10–13:55",comun:"Almuerzo 2° Ciclo"},
+  {hora:"13:55–14:40",celdas:[""]},
+  {hora:"14:40–15:25",celdas:[""]}
  ]}
 ];
 const iso=d=>d.toISOString().slice(0,10);
@@ -189,6 +191,7 @@ const bloquePasado=(f,i)=>{if(f<HOY)return true;if(f>HOY)return false;const n=ne
 const iniciales=n=>n.split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase();
 function toast(t){const x=$("#toast");x.textContent=t;x.classList.remove("hidden");setTimeout(()=>x.classList.add("hidden"),2400)}
 
+
 /* Notificaciones */
 const NOTIFICATION_STORAGE_PREFIX="sala-enlaces-notificaciones:v1:";
 const NOTIFICATION_LIMIT=50;
@@ -202,11 +205,11 @@ function loadNotificationStore(){
   const saved=localStorage.getItem(notificationStorageKey());
   if(!saved)return;
   const parsed=JSON.parse(saved);
-  if(!parsed||!Array.isArray(parsed.notifications)||!parsed.snapshots||typeof parsed.snapshots!=="object"||Array.isArray(parsed.snapshots))throw new Error("Formato de notificaciones no v\u00e1lido.");
+  if(!parsed||!Array.isArray(parsed.notifications)||!parsed.snapshots||typeof parsed.snapshots!=="object"||Array.isArray(parsed.snapshots))throw new Error("Formato de notificaciones no válido.");
   notificationStore.notifications=parsed.notifications.filter(n=>n&&typeof n.id==="string"&&typeof n.title==="string"&&typeof n.message==="string"&&typeof n.createdAt==="string").slice(0,NOTIFICATION_LIMIT).map(n=>({...n,read:Boolean(n.read)}));
   notificationStore.snapshots=parsed.snapshots;
   notificationStore.initialized=parsed.initialized===true;
- }catch(error){console.error("No se pudieron cargar las notificaciones:",error);notificationSyncError="No se pudieron leer los avisos guardados en este tel\u00e9fono."}
+ }catch(error){console.error("No se pudieron cargar las notificaciones:",error);notificationSyncError="No se pudieron leer los avisos guardados en este teléfono."}
 }
 function notificationPermission(){
  if(!window.isSecureContext||typeof Notification==="undefined")return"unsupported";
@@ -229,7 +232,7 @@ async function showSystemNotification(notification){
   }
  }catch(error){
   console.error("No se pudo mostrar el aviso del dispositivo:",error);
-  notificationSyncError="El aviso qued\u00f3 en la campanita, pero el navegador no pudo mostrarlo.";
+  notificationSyncError="El aviso quedó en la campanita, pero el navegador no pudo mostrarlo.";
   renderNotifications();
  }
 }
@@ -239,7 +242,7 @@ function saveNotificationStore(){
   return true;
  }catch(error){
   console.error("No se pudieron guardar las notificaciones:",error);
-  notificationSyncError="No se pudieron guardar los avisos en este tel\u00e9fono.";
+  notificationSyncError="No se pudieron guardar los avisos en este teléfono.";
   return false;
  }
 }
@@ -279,7 +282,7 @@ function reservationNotificationSnapshot(reservation){
  };
 }
 function reservationNotificationSummary(reservation){
- return `${fLarga(reservation.f)} \u00b7 Bloque ${reservation.b} (${horaReserva(reservation)}) \u00b7 ${reservation.curso||"Sala de Enlaces"}`;
+ return `${fLarga(reservation.f)} · Bloque ${reservation.b} (${horaReserva(reservation)}) · ${reservation.curso||"Sala de Enlaces"}`;
 }
 function syncReservationNotifications(reservations){
  const today=notificationDateChile(),snapshots={...notificationStore.snapshots};
@@ -292,13 +295,13 @@ function syncReservationNotifications(reservations){
    if(statusChanged){
     const title=current.status==="confirmada"?"Reserva aprobada":current.status==="rechazada"?"Reserva rechazada":current.status==="cancelada"?"Reserva cancelada":"Estado de reserva actualizado";
     const status=current.status==="confirmada"?"aprobada":current.status;
-    addNotification({id:`estado:${id}:${previous.status}:${current.status}:${current.response}`,reservaId:id,tipo:"cambio",title,message:`${reservationNotificationSummary(reservation)}. Tu solicitud ahora est\u00e1 ${status}.${current.response?`\n${current.response}`:""}`});
+    addNotification({id:`estado:${id}:${previous.status}:${current.status}:${current.response}`,reservaId:id,tipo:"cambio",title,message:`${reservationNotificationSummary(reservation)}. Tu solicitud ahora está ${status}.${current.response?`\n${current.response}`:""}`});
    }
    if(previous.details!==current.details){
     addNotification({id:`detalles:${id}:${current.details}`,reservaId:id,tipo:"cambio",title:"Reserva modificada",message:`Se actualizaron los datos de tu reserva: ${reservationNotificationSummary(reservation)}.`});
    }
    if(previous.response!==current.response&&current.response&&!statusChanged){
-    addNotification({id:`respuesta:${id}:${current.response}`,reservaId:id,tipo:"cambio",title:"Nueva observaci\u00f3n de tu reserva",message:current.response});
+    addNotification({id:`respuesta:${id}:${current.response}`,reservaId:id,tipo:"cambio",title:"Nueva observación de tu reserva",message:current.response});
    }
   }
   snapshots[id]=current;
@@ -306,7 +309,7 @@ function syncReservationNotifications(reservations){
   if(current.status!=="confirmada"||! /^\d{4}-\d{2}-\d{2}$/.test(String(reservation.f||"")))return;
   const summary=reservationNotificationSummary(reservation);
   if(today===shiftNotificationDate(reservation.f,-1)){
-   addNotification({id:`recordatorio:${id}:ma\u00f1ana:${reservation.f}`,tipo:"recordatorio",reservaId:id,fecha:reservation.f,title:"Ma\u00f1ana tienes una reserva",message:`Prep\u00e1rate para tu reserva: ${summary}.`});
+   addNotification({id:`recordatorio:${id}:mañana:${reservation.f}`,tipo:"recordatorio",reservaId:id,fecha:reservation.f,title:"Mañana tienes una reserva",message:`Prepárate para tu reserva: ${summary}.`});
   }
   if(today===reservation.f){
    addNotification({id:`recordatorio:${id}:hoy:${reservation.f}`,tipo:"recordatorio",reservaId:id,fecha:reservation.f,title:"Hoy tienes una reserva",message:`Recuerda que hoy tienes: ${summary}.`});
@@ -328,8 +331,8 @@ function renderNotifications(){
  const permission=notificationPermission();
  enable.hidden=permission!=="default";
  status.textContent=notificationSyncError||(
-  permission==="granted"?"Avisos del dispositivo activados. Mant\u00e9n la app abierta, visible y conectada para detectar cambios; no llegan con la app cerrada.":
-  permission==="denied"?"El navegador bloque\u00f3 los avisos. Perm\u00edtelos en la configuraci\u00f3n de este sitio; la campanita sigue funcionando.":
+  permission==="granted"?"Avisos del dispositivo activados. Mantén la app abierta, visible y conectada para detectar cambios; no llegan con la app cerrada.":
+  permission==="denied"?"El navegador bloqueó los avisos. Permítelos en la configuración de este sitio; la campanita sigue funcionando.":
   permission==="unsupported"?"Este navegador no permite avisos del dispositivo; la campanita sigue funcionando.":
   "Activa los avisos del dispositivo para recibir aprobaciones y rechazos fuera de la campanita. La app debe permanecer abierta, visible y conectada."
  );
@@ -389,7 +392,8 @@ document.addEventListener("keydown",event=>{
  }
 });
 
-/* \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 DATOS (guardados en este dispositivo) \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 */
+
+/* ═════════ DATOS (guardados en este dispositivo) ═════════ */
 let DB={reservas:[],id:100};
 try{const x=JSON.parse(localStorage.getItem("se_db_v2")||"null");if(x&&Array.isArray(x.reservas))DB=x}catch(e){}
 const RS=()=>DB.reservas;
@@ -405,17 +409,17 @@ const REQUEST_QUEUE_PREFIX="sala-enlaces-solicitudes:v1:";
 const REQUEST_QUEUE_LIMIT=30;
 let mineLoading=false,mineError="",adminReservations=[],adminLoading=false,adminError="";
 const ESTADO_SERVIDOR={PENDIENTE:"pendiente",APROBADA:"confirmada",RECHAZADA:"rechazada",CANCELADA:"cancelada"};
-const estadoLocal=estado=>{const valor=ESTADO_SERVIDOR[String(estado||"").toUpperCase()];if(!valor)throw new Error("El servidor devolvi\u00f3 un estado de reserva no reconocido.");return valor};
+const estadoLocal=estado=>{const valor=ESTADO_SERVIDOR[String(estado||"").toUpperCase()];if(!valor)throw new Error("El servidor devolvió un estado de reserva no reconocido.");return valor};
 async function cargarMisReservas(){
  if(!USER)return false;
- if(!USER.sessionToken){mineLoading=false;mineError="Con\u00e9ctate al servidor para consultar tus reservas anteriores.";return false}
+ if(!USER.sessionToken){mineLoading=false;mineError="Conéctate al servidor para consultar tus reservas anteriores.";return false}
  const usuarioSolicitado=ME,session=notificationSession;
  mineLoading=true;mineError="";
  try{
   await asegurarSesionServidor();
   const data=await postJson({action:"listar",desde:HOY});
   if(!st.logged||ME!==usuarioSolicitado||session!==notificationSession)return false;
-  if(!Array.isArray(data.reservas))throw new Error("El servidor no devolvi\u00f3 una lista de reservas v\u00e1lida.");
+  if(!Array.isArray(data.reservas))throw new Error("El servidor no devolvió una lista de reservas válida.");
   serverUsages=Array.isArray(data.usos)?data.usos:[];
   const anteriores=new Map(RS().filter(r=>r.e===ME&&r.backendId).map(r=>[String(r.backendId),r]));
   const locales=RS().filter(r=>r.e===ME&&!r.backendId);
@@ -425,7 +429,7 @@ async function cargarMisReservas(){
    return{...anterior,id:anterior.id||++DB.id,backendId:String(r.id),f:r.f,b:Number(r.b),horaInicio:r.horaInicio||anterior.horaInicio||"",horaFin:r.horaFin||anterior.horaFin||"",doc:r.nombre||USER.nombre,e:ME,
     curso:r.curso||"",asig:r.asig||"",pcs:Number(r.pcs)||0,est:(r.cierre||anterior.cierre)?"completada":estadoLocal(r.est),cierre:!!(r.cierre||anterior.cierre),cierreDatos:r.cierreDatos||anterior.cierreDatos||null,esp:!!r.esp,just:r.just||"",respuesta:r.respuesta||""};
   })];
-  if(!guardar())throw new Error("No se pudieron guardar las reservas sincronizadas en este tel\u00e9fono.");
+  if(!guardar())throw new Error("No se pudieron guardar las reservas sincronizadas en este teléfono.");
   notificationSyncError="";
   syncReservationNotifications(DB.reservas.filter(reservation=>reservation.e===ME&&reservation.backendId));
   return true;
@@ -449,21 +453,21 @@ function claveListaEspera(){
 }
 async function cargarListaEspera(){
  if(!USER||!USER.sessionToken){waitlistEntries=[];return false}
- if(navigator.onLine===false){waitlistError="Con\u00e9ctate para actualizar la lista de espera.";return false}
+ if(navigator.onLine===false){waitlistError="Conéctate para actualizar la lista de espera.";return false}
  const anterior=new Set(waitlistEntries.filter(entry=>entry.estado==="LIBERADO").map(entry=>entry.id));
  try{
   const data=await postJson({action:"misEsperas",perfil:"COMPUTACION",clave:claveListaEspera()});
-  if(!Array.isArray(data.esperas))throw new Error("El servidor no devolvi\u00f3 una lista de espera v\u00e1lida.");
+  if(!Array.isArray(data.esperas))throw new Error("El servidor no devolvió una lista de espera válida.");
   waitlistEntries=data.esperas;waitlistError="";
   const liberados=waitlistEntries.filter(entry=>entry.estado==="LIBERADO"&&!anterior.has(entry.id));
-  if(liberados.length)toast(liberados.length===1?"\u00a1Un horario de tu lista de espera qued\u00f3 libre!":"\u00a1Varios horarios de tu lista de espera quedaron libres!");
+  if(liberados.length)toast(liberados.length===1?"¡Un horario de tu lista de espera quedó libre!":"¡Varios horarios de tu lista de espera quedaron libres!");
   return true;
  }catch(error){waitlistError=error.message||"No se pudo consultar la lista de espera.";return false}
 }
 async function unirseListaEspera(fecha,bloque){
  const result=await postJson({action:"unirseEspera",perfil:"COMPUTACION",fecha,bloque,clave:claveListaEspera()});
  await cargarListaEspera();render();
- toast(result.repetida?"Ya estabas esperando ese horario.":"Te avisaremos aqu\u00ed si se libera; la reserva no se har\u00e1 autom\u00e1ticamente.");
+ toast(result.repetida?"Ya estabas esperando ese horario.":"Te avisaremos aquí si se libera; la reserva no se hará automáticamente.");
 }
 async function salirListaEspera(id,consumir=false){
  await postJson({action:"cancelarEspera",perfil:"COMPUTACION",id,clave:claveListaEspera(),consumir});
@@ -474,7 +478,7 @@ async function cargarReservasAdmin(){
  adminLoading=true;adminError="";
  try{
   const data=await postJson({action:"listarAdmin"});
-  if(!Array.isArray(data.reservas))throw new Error("El servidor no devolvi\u00f3 una lista de solicitudes v\u00e1lida.");
+  if(!Array.isArray(data.reservas))throw new Error("El servidor no devolvió una lista de solicitudes válida.");
   adminReservations=data.reservas;return true;
  }catch(e){adminError=e.message||"No se pudieron cargar las solicitudes.";return false}
  finally{adminLoading=false}
@@ -487,7 +491,7 @@ async function cambiarEstadoReserva(id,estado){
   const data=await postJson({action:"estado",id,estado,motivo});
   await Promise.all([cargarReservasAdmin(),cargarMisReservas(),cargarDisponibilidad(HOY,45)]);
   render();
-  toast(data.sinCambios?"La reserva ya ten\u00eda ese estado.":"Estado guardado.");
+  toast(data.sinCambios?"La reserva ya tenía ese estado.":"Estado guardado.");
  }catch(e){adminError=e.message||"No se pudo actualizar la reserva.";render()}
 }
 const enRangoDisponibilidad=f=>availabilityRange&&Date.now()-availabilityRange.actualizada<180000&&f>=availabilityRange.desde&&f<=availabilityRange.hasta;
@@ -533,7 +537,7 @@ function cargarColaSolicitudes(){
   const saved=localStorage.getItem(requestQueueKey());
   if(!saved)return;
   const parsed=JSON.parse(saved);
-  if(!Array.isArray(parsed))throw new Error("La cola de solicitudes no tiene un formato v\u00e1lido.");
+  if(!Array.isArray(parsed))throw new Error("La cola de solicitudes no tiene un formato válido.");
   requestQueue=parsed.filter(item=>item&&typeof item.id==="string"&&typeof item.clave==="string"&&["RESERVA","FALLA"].includes(item.tipo)&&item.payload&&typeof item.payload==="object"&&!Array.isArray(item.payload)).slice(0,REQUEST_QUEUE_LIMIT);
  }catch(error){console.error("No se pudo cargar la cola de solicitudes:",error);requestQueueError="No se pudieron leer las solicitudes guardadas en este dispositivo."}
 }
@@ -555,12 +559,12 @@ function agregarSolicitudACola(tipo,payload){
  const copia=JSON.parse(JSON.stringify(payload)),serializada=JSON.stringify(copia);
  const existente=requestQueue.find(request=>request.status!=="error"&&request.tipo===tipo&&JSON.stringify(request.payload)===serializada);
  if(existente)return existente;
- if(requestQueue.length>=REQUEST_QUEUE_LIMIT)throw new Error(`Hay demasiadas solicitudes pendientes (${REQUEST_QUEUE_LIMIT}). Con\u00e9ctate para enviarlas antes de crear m\u00e1s.`);
+ if(requestQueue.length>=REQUEST_QUEUE_LIMIT)throw new Error(`Hay demasiadas solicitudes pendientes (${REQUEST_QUEUE_LIMIT}). Conéctate para enviarlas antes de crear más.`);
  const id=window.crypto&&crypto.randomUUID?crypto.randomUUID():`${Date.now()}-${Math.random().toString(36).slice(2)}`;
  const request={id,clave:id,tipo,payload:copia,createdAt:new Date().toISOString(),status:"queued"};
  requestQueue.push(request);
  if(!guardarColaSolicitudes()){requestQueue=requestQueue.filter(item=>item.id!==id);throw new Error(requestQueueError)}
- if(tipo==="RESERVA"){RS().push(reservaLocalDesdeSolicitud(request));if(!guardar())requestQueueError="La reserva est\u00e1 en la cola, pero no se pudo guardar su copia local."}
+ if(tipo==="RESERVA"){RS().push(reservaLocalDesdeSolicitud(request));if(!guardar())requestQueueError="La reserva está en la cola, pero no se pudo guardar su copia local."}
  return request;
 }
 function actualizarServidorCaido(error){
@@ -569,9 +573,9 @@ function actualizarServidorCaido(error){
 function mostrarEstadoServidor(){
  const pendientes=requestQueue.filter(request=>request.status!=="error").length,errores=requestQueue.filter(request=>request.status==="error");
  if(requestQueueError)return`<div role="alert" class="mb-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-900/30 dark:text-rose-100">${esc(requestQueueError)}</div>`;
- if(!serverAvailable)return`<div role="status" class="mb-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-100"><b>Modo sin conexi\u00f3n.</b> Puedes crear solicitudes; se guardar\u00e1n en este dispositivo y se enviar\u00e1n cuando el servidor vuelva. No estar\u00e1n confirmadas hasta que el servidor las reciba.${pendientes?` <b>${pendientes} pendiente${pendientes===1?"":"s"}.</b>`:""}${serverError?`<div class="mt-1 text-xs">${esc(serverError)}</div>`:""}</div>`;
+ if(!serverAvailable)return`<div role="status" class="mb-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-100"><b>Modo sin conexión.</b> Puedes crear solicitudes; se guardarán en este dispositivo y se enviarán cuando el servidor vuelva. No estarán confirmadas hasta que el servidor las reciba.${pendientes?` <b>${pendientes} pendiente${pendientes===1?"":"s"}.</b>`:""}${serverError?`<div class="mt-1 text-xs">${esc(serverError)}</div>`:""}</div>`;
  if(errores.length)return`<div role="alert" class="mb-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-900/30 dark:text-rose-100"><b>${errores.length} solicitud${errores.length===1?"":"es"} no pudo${errores.length===1?"":"ieron"} enviarse.</b> ${esc(errores[0].lastError||"Revisa los datos y vuelve a intentar.")}<button id="retryQueuedRequests" type="button" class="mt-2 block font-semibold underline">Reintentar</button></div>`;
- if(pendientes)return`<div role="status" class="mb-3 rounded-xl bg-indigo-50 p-3 text-sm text-indigo-900 dark:bg-indigo-900/30 dark:text-indigo-100">${syncingRequests?"Enviando solicitudes pendientes\u2026":`${pendientes} solicitud${pendientes===1?"":"es"} guardada${pendientes===1?"":"s"} en este dispositivo, esperando env\u00edo al servidor.`}</div>`;
+ if(pendientes)return`<div role="status" class="mb-3 rounded-xl bg-indigo-50 p-3 text-sm text-indigo-900 dark:bg-indigo-900/30 dark:text-indigo-100">${syncingRequests?"Enviando solicitudes pendientes…":`${pendientes} solicitud${pendientes===1?"":"es"} guardada${pendientes===1?"":"s"} en este dispositivo, esperando envío al servidor.`}</div>`;
  if(serverError)return`<div role="alert" class="mb-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-900/30 dark:text-rose-100">${esc(serverError)}</div>`;
  return"";
 }
@@ -588,7 +592,7 @@ function completarSolicitudEnCola(request,data){
   if(!reserva){restaurarReservasEnCola();reserva=RS().find(item=>item.localRequestId===request.id)}
   if(reserva){
    reserva.backendId=String(data.id);reserva.est="pendiente";reserva.syncState="";reserva.respuesta="";
-   if(!guardar()){requestQueueError="El servidor recibi\u00f3 la reserva, pero no se pudo guardar su estado en este dispositivo.";return false}
+   if(!guardar()){requestQueueError="El servidor recibió la reserva, pero no se pudo guardar su estado en este dispositivo.";return false}
    notificationStore.snapshots[String(reserva.backendId)]=reservationNotificationSnapshot(reserva);saveNotificationStore();renderNotifications();
    bloquesAfectadosReserva(reserva.b).forEach(b=>pendingRemote.add(`${reserva.f}:${b}`));
   }
@@ -599,9 +603,9 @@ function completarSolicitudEnCola(request,data){
  return true;
 }
 async function postJson(payload,timeoutMs=30000){
- if(payload.action!=="iniciarSesionNombre"&&USER&&USER.expiresAt&&USER.expiresAt<Date.now()+30000)throw new Error("Tu sesi\u00f3n venci\u00f3. Vuelve a ingresar.");
+ if(payload.action!=="iniciarSesionNombre"&&USER&&USER.expiresAt&&USER.expiresAt<Date.now()+30000)throw new Error("Tu sesión venció. Vuelve a ingresar.");
  if(typeof navigator!=="undefined"&&navigator.onLine===false){
-  const error=new Error("No hay conexi\u00f3n a internet. La solicitud se guardar\u00e1 para enviarla despu\u00e9s.");
+  const error=new Error("No hay conexión a internet. La solicitud se guardará para enviarla después.");
   error.retryable=true;actualizarServidorCaido(error);throw error;
  }
  const controller=window.AbortController?new AbortController():null;
@@ -611,20 +615,20 @@ async function postJson(payload,timeoutMs=30000){
   const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body),...(controller?{signal:controller.signal}:{})});
   const text=await response.text();
   let data;
-  try{data=JSON.parse(text)}catch(e){const error=new Error(`El servidor respondi\u00f3 con un formato no v\u00e1lido (HTTP ${response.status}).`);error.retryable=true;actualizarServidorCaido(error);throw error}
-  if(!data||typeof data!=="object")throw new Error("El servidor respondi\u00f3 con datos no v\u00e1lidos.");
+  try{data=JSON.parse(text)}catch(e){const error=new Error(`El servidor respondió con un formato no válido (HTTP ${response.status}).`);error.retryable=true;actualizarServidorCaido(error);throw error}
+  if(!data||typeof data!=="object")throw new Error("El servidor respondió con datos no válidos.");
   if(!response.ok){
-   const error=new Error(mensajeApi(data.error||`Error de conexi\u00f3n con el servidor (HTTP ${response.status}).`));
+   const error=new Error(mensajeApi(data.error||`Error de conexión con el servidor (HTTP ${response.status}).`));
    error.retryable=response.status>=500||response.status===429;
    if(error.retryable)actualizarServidorCaido(error);else{serverAvailable=true;serverError=""}
    throw error;
   }
   serverAvailable=true;serverError="";
-  if(data.ok===false)throw new Error(mensajeApi(data.error||"El servidor rechaz\u00f3 la solicitud."));
+  if(data.ok===false)throw new Error(mensajeApi(data.error||"El servidor rechazó la solicitud."));
   return data;
  }catch(e){
-  if(e.name==="AbortError"){const error=new Error("La conexi\u00f3n tard\u00f3 demasiado. La solicitud qued\u00f3 guardada para reintentarla.");error.retryable=true;actualizarServidorCaido(error);throw error}
-  if(e instanceof TypeError){const error=new Error("No se pudo conectar con el servidor. Revisa tu conexi\u00f3n e int\u00e9ntalo nuevamente.");error.retryable=true;actualizarServidorCaido(error);throw error}
+  if(e.name==="AbortError"){const error=new Error("La conexión tardó demasiado. La solicitud quedó guardada para reintentarla.");error.retryable=true;actualizarServidorCaido(error);throw error}
+  if(e instanceof TypeError){const error=new Error("No se pudo conectar con el servidor. Revisa tu conexión e inténtalo nuevamente.");error.retryable=true;actualizarServidorCaido(error);throw error}
   throw e;
  }finally{if(timer)clearTimeout(timer)}
 }
@@ -637,9 +641,9 @@ async function cargarDisponibilidad(desde=HOY,dias=45){
  availabilityRequest=(async()=>{
   try{
    const data=await postJson({action:"disponibilidad",desde,dias});
-   if(!Array.isArray(data.ocupados))throw new Error("La respuesta de disponibilidad no contiene bloques ocupados v\u00e1lidos.");
-   if(data.pendientes!==undefined&&!Array.isArray(data.pendientes))throw new Error("La respuesta de disponibilidad no contiene solicitudes pendientes v\u00e1lidas.");
-   if(data.reservas!==undefined&&!Array.isArray(data.reservas))throw new Error("La respuesta de disponibilidad no contiene reservas v\u00e1lidas.");
+   if(!Array.isArray(data.ocupados))throw new Error("La respuesta de disponibilidad no contiene bloques ocupados válidos.");
+   if(data.pendientes!==undefined&&!Array.isArray(data.pendientes))throw new Error("La respuesta de disponibilidad no contiene solicitudes pendientes válidas.");
+   if(data.reservas!==undefined&&!Array.isArray(data.reservas))throw new Error("La respuesta de disponibilidad no contiene reservas válidas.");
    const claves=items=>items.filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.f)&&Number.isInteger(Number(x.b))&&Number(x.b)>=1&&Number(x.b)<=8).map(x=>`${x.f}:${Number(x.b)}`);
    occupiedRemote=new Set(claves(data.ocupados));
    pendingRemote=new Set(claves(Array.isArray(data.pendientes)?data.pendientes:[]));
@@ -655,11 +659,11 @@ function ensureAvailability(fecha){
  return cargarDisponibilidad(fecha,45);
 }
 async function asegurarSesionServidor(){
- if(!USER)throw new Error("Inicia sesi\u00f3n antes de enviar solicitudes.");
+ if(!USER)throw new Error("Inicia sesión antes de enviar solicitudes.");
  if(USER.sessionToken&&USER.expiresAt>Date.now()+30000)return true;
  const data=await postJson({action:"iniciarSesionNombre",nombre:USER.nombre},7000);
  if(!data.sessionToken||!/^[A-F0-9]{64}$/i.test(data.sessionToken)||!Number.isFinite(Number(data.expiresAt))){
-  const error=new Error("El servidor no entreg\u00f3 una sesi\u00f3n v\u00e1lida. La solicitud seguir\u00e1 guardada para reintentarla.");error.retryable=true;throw error;
+  const error=new Error("El servidor no entregó una sesión válida. La solicitud seguirá guardada para reintentarla.");error.retryable=true;throw error;
  }
  USER={admin:false,nombre:nombreNormalizado(data.nombre||USER.nombre),sessionToken:data.sessionToken,expiresAt:Number(data.expiresAt)};
  ME=claveNombre(USER.nombre);serverAvailable=true;serverError="";
@@ -675,7 +679,7 @@ async function sincronizarSolicitudes(){
    if(!st.logged||ME!==usuario)break;
    try{
     const data=await postJson({tipo:request.tipo,nombre:USER.nombre,clave:request.clave,...request.payload},12000);
-    if(data.ok!==true||data.id===undefined||data.id===null||data.id===""){const error=new Error("El servidor no confirm\u00f3 el env\u00edo con un ID de solicitud.");error.retryable=true;throw error}
+    if(data.ok!==true||data.id===undefined||data.id===null||data.id===""){const error=new Error("El servidor no confirmó el envío con un ID de solicitud.");error.retryable=true;throw error}
     if(!completarSolicitudEnCola(request,data))break;
    }catch(error){
     if(error.retryable){actualizarServidorCaido(error);break}
@@ -684,7 +688,7 @@ async function sincronizarSolicitudes(){
   }
  }catch(error){
   if(error.retryable)actualizarServidorCaido(error);
-  else{serverError=error.message||"No se pudo iniciar sesi\u00f3n con el servidor."}
+  else{serverError=error.message||"No se pudo iniciar sesión con el servidor."}
  }finally{
   syncingRequests=false;
   if(st.logged&&ME===usuario&&serverAvailable&&USER.sessionToken)await Promise.all([cargarMisReservas(),cargarDisponibilidad(HOY,45)]);
@@ -698,11 +702,11 @@ async function enviarSolicitud(tipo,payload,button,errorElement,successLabel){
  const textoOriginal=button.textContent;
  const sheet=$("#sh");
  sheet.style.pointerEvents="none";
- button.disabled=true;button.textContent="Enviando\u2026";errorElement.textContent="";
+ button.disabled=true;button.textContent="Enviando…";errorElement.textContent="";
  try{
   await asegurarSesionServidor();
   const data=await postJson({tipo,nombre:USER.nombre,clave:request.clave,...request.payload},12000);
-  if(data.ok!==true||data.id===undefined||data.id===null||data.id===""){const error=new Error("El servidor no confirm\u00f3 el env\u00edo con un ID de solicitud.");error.retryable=true;throw error}
+  if(data.ok!==true||data.id===undefined||data.id===null||data.id===""){const error=new Error("El servidor no confirmó el envío con un ID de solicitud.");error.retryable=true;throw error}
   completarSolicitudEnCola(request,data);
   sheet.style.pointerEvents="";
   return{data,queued:false,request};
@@ -713,29 +717,30 @@ async function enviarSolicitud(tipo,payload,button,errorElement,successLabel){
    return{data:null,queued:true,request};
   }
   marcarSolicitudRechazada(request,e);
-  errorElement.textContent=e.message||"No se pudo enviar. Revisa la conexi\u00f3n e int\u00e9ntalo nuevamente.";
+  errorElement.textContent=e.message||"No se pudo enviar. Revisa la conexión e inténtalo nuevamente.";
   button.disabled=false;button.textContent=successLabel||textoOriginal;
   return null;
  }
 }
 
+
 const nombreNormalizado=n=>(n||"").trim().replace(/\s+/g," ");
-const TAMA\u00d1OS_TEXTO=[16,18,20,22];
+const TAMAÑOS_TEXTO=[16,18,20,22];
 let textoPx=18;
-try{const guardado=Number(localStorage.getItem("se_font_size"));if(TAMA\u00d1OS_TEXTO.includes(guardado))textoPx=guardado}catch(e){}
+try{const guardado=Number(localStorage.getItem("se_font_size"));if(TAMAÑOS_TEXTO.includes(guardado))textoPx=guardado}catch(e){}
 document.documentElement.style.fontSize=`${textoPx}px`;
-function controlesTexto(oscuro=false){const tono=oscuro?"border-white/60 text-white":"border-indigo-700 text-indigo-800";return`<fieldset class="flex items-center justify-center gap-2"><legend class="sr-only">Tama\u00f1o del texto</legend><button type="button" data-font="-1" aria-label="Reducir tama\u00f1o del texto" ${textoPx===TAMA\u00d1OS_TEXTO[0]?"disabled":""} class="rounded-xl border ${tono} px-3 py-2 text-base font-semibold disabled:opacity-50">A\u2212</button><span class="min-w-20 text-center text-sm ${oscuro?"":"text-slate-700 dark:text-slate-200"}" aria-live="polite">Texto ${textoPx}px</span><button type="button" data-font="1" aria-label="Aumentar tama\u00f1o del texto" ${textoPx===TAMA\u00d1OS_TEXTO[TAMA\u00d1OS_TEXTO.length-1]?"disabled":""} class="rounded-xl border ${tono} px-3 py-2 text-base font-semibold disabled:opacity-50">A+</button></fieldset>`}
+function controlesTexto(oscuro=false){const tono=oscuro?"border-white/60 text-white":"border-indigo-700 text-indigo-800";return`<fieldset class="flex items-center justify-center gap-2"><legend class="sr-only">Tamaño del texto</legend><button type="button" data-font="-1" aria-label="Reducir tamaño del texto" ${textoPx===TAMAÑOS_TEXTO[0]?"disabled":""} class="rounded-xl border ${tono} px-3 py-2 text-base font-semibold disabled:opacity-50">A−</button><span class="min-w-20 text-center text-sm ${oscuro?"":"text-slate-700 dark:text-slate-200"}" aria-live="polite">Texto ${textoPx}px</span><button type="button" data-font="1" aria-label="Aumentar tamaño del texto" ${textoPx===TAMAÑOS_TEXTO[TAMAÑOS_TEXTO.length-1]?"disabled":""} class="rounded-xl border ${tono} px-3 py-2 text-base font-semibold disabled:opacity-50">A+</button></fieldset>`}
 function ajustarTexto(delta){
  if(st.tab==="fallas"&&$("#ffpc0"))guardarIncidenciasReporte();
- const indice=TAMA\u00d1OS_TEXTO.indexOf(textoPx);
- textoPx=TAMA\u00d1OS_TEXTO[Math.max(0,Math.min(TAMA\u00d1OS_TEXTO.length-1,indice+delta))];
+ const indice=TAMAÑOS_TEXTO.indexOf(textoPx);
+ textoPx=TAMAÑOS_TEXTO[Math.max(0,Math.min(TAMAÑOS_TEXTO.length-1,indice+delta))];
  document.documentElement.style.fontSize=`${textoPx}px`;
  try{localStorage.setItem("se_font_size",String(textoPx))}catch(e){}
  const posicion=window.scrollY;
  render();
  window.scrollTo(0,posicion);
 }
-/* \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 SESI\u00d3N \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 */
+/* ═════════ SESIÓN ═════════ */
 let USER=null,ME="";
 let st={logged:false,tab:"agenda",sem:0,dia:HOY};
 if(!esHabil(HOY)){let d=HOY;while(!esHabil(d))d=add(d,1);st.dia=d;st.sem=semDe(d)}
@@ -758,13 +763,14 @@ async function iniciarSesionNombre(){
  try{
   const data=await postJson({action:"iniciarSesionNombre",nombre},7000);
   if(!data.sessionToken||!/^[A-F0-9]{64}$/i.test(data.sessionToken)||!Number.isFinite(Number(data.expiresAt)))
-   throw new Error("El servidor no entreg\u00f3 una sesi\u00f3n v\u00e1lida.");
+   throw new Error("El servidor no entregó una sesión válida.");
   entrarConNombre(nombre,{...data,nombre:data.nombre||nombre});
  }catch(error){entrarConNombre(nombre,null,error)}
  finally{loginBusy=false;if(!st.logged)render()}
 }
 
-/* \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 ESTILOS \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 */
+
+/* ═════════ ESTILOS ═════════ */
 const EST={pendiente:["Pendiente","bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"],confirmada:["Aprobada","bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200"],rechazada:["Rechazada","bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-200"],completada:["Completada","bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"],cancelada:["Cancelada","bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"]};
 const badge=k=>`<span class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${EST[k][1]}">${EST[k][0]}</span>`;
 const card="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700";
@@ -773,10 +779,12 @@ const chip="rounded-full border border-slate-300 px-3 py-1.5 text-xs dark:border
 const ON=" !bg-indigo-600 !text-white !border-indigo-600";
 const semDias=(s=st.sem)=>DN.map((n,i)=>{const f=add(lunes0,s*7+i);return{n,f,num:+f.slice(8)}});
 
-/* Aviso obligatorio de plazo */
-function avisoPlazo(){return`<div role="alert" class="rounded-2xl border-2 border-amber-400 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500 dark:bg-amber-900/30 dark:text-amber-100">\u26a0\ufe0f <b>Reserva:</b> El reglamento exige solicitar la sala con al menos <b>${PLAZO} d\u00edas h\u00e1biles</b> de anticipaci\u00f3n. La solicitud queda pendiente hasta que el Encargado la apruebe o rechace. Revisa el resultado en \u00abMis reservas\u00bb.<div class="mt-1 text-xs opacity-80">Primera fecha disponible por v\u00eda regular en esta agenda: <b class="capitalize">${fLarga(MIN)}</b>.</div></div>`}
 
-/* \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 LOGIN \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 */
+/* Aviso obligatorio de plazo */
+function avisoPlazo(){return`<div role="alert" class="rounded-2xl border-2 border-amber-400 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500 dark:bg-amber-900/30 dark:text-amber-100">⚠️ <b>Reserva:</b> El reglamento exige solicitar la sala con al menos <b>${PLAZO} días hábiles</b> de anticipación. La solicitud queda pendiente hasta que el Encargado la apruebe o rechace. Revisa el resultado en «Mis reservas».<div class="mt-1 text-xs opacity-80">Primera fecha disponible por vía regular en esta agenda: <b class="capitalize">${fLarga(MIN)}</b>.</div></div>`}
+
+
+/* ═════════ LOGIN ═════════ */
 function vLogin(){
  $("#app").innerHTML=`<div class="flex min-h-screen flex-col justify-between bg-gradient-to-b from-indigo-700 to-indigo-900 px-6 py-10 text-white">
  <div class="pt-2"><div class="mb-6 flex justify-end">${controlesTexto(true)}</div><div class="text-center"><div class="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-3xl bg-white p-2 shadow-lg"><img src="images/logo-escuela.png" alt="Escuela Santa Filomena" class="h-full w-full object-contain"></div>
@@ -787,46 +795,48 @@ function vLogin(){
    <h2 class="mb-1 text-lg font-semibold">Accede con tu nombre y apellido</h2>
    <p class="mb-4 text-sm text-slate-600">Escribe tu nombre y apellido para ingresar y revisar tus solicitudes.</p>
    <label class="mb-3 block text-left text-sm font-medium" for="loginNombre">Nombre y apellido<input id="loginNombre" autocomplete="name" maxlength="80" value="${esc(loginNombre)}" class="${inp} mt-1 text-slate-800" placeholder="Nombre Apellido"></label>
-   <button id="enterNameLogin" type="button" ${loginBusy?"disabled":""} class="w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white disabled:opacity-60">${loginBusy?"Ingresando\u2026":"Ingresar"}</button>
-   <p class="mt-3 text-xs text-slate-500">El nombre no verifica identidad: otra persona podr\u00eda ingresar con el mismo nombre y ver sus solicitudes.</p>
-   <p class="mt-2 text-xs text-slate-500">Si el servidor no responde, podr\u00e1s ingresar y guardar solicitudes en este dispositivo para enviarlas cuando vuelva la conexi\u00f3n.</p>
+   <button id="enterNameLogin" type="button" ${loginBusy?"disabled":""} class="w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white disabled:opacity-60">${loginBusy?"Ingresando…":"Ingresar"}</button>
+   <p class="mt-3 text-xs text-slate-500">El nombre no verifica identidad: otra persona podría ingresar con el mismo nombre y ver sus solicitudes.</p>
+   <p class="mt-2 text-xs text-slate-500">Si el servidor no responde, podrás ingresar y guardar solicitudes en este dispositivo para enviarlas cuando vuelva la conexión.</p>
    <div id="lerr" role="alert" class="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800">${esc(loginError)}</div>
   </div>
   <p class="text-center text-sm text-indigo-200">Si necesitas ayuda, pide apoyo al Encargado de Enlaces.</p>
  </div></div>`;
 }
 
-/* \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 SHELL \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 */
+
+/* ═════════ SHELL ═════════ */
 function shell(c){
- const T=[["agenda","\u{1F4C5}","Agenda"],["horario","\u{1F552}","Horario"],["mis","\u{1F5D2}\ufe0f","Mis reservas"],["fallas","\u{1F527}","Reportar"],["novedades","\u{1F4E2}","Novedades"]];
- if(esAdmin())T.push(["admin","\u{1F6E0}\ufe0f","Encargado"]);
+ const T=[["agenda","📅","Agenda"],["horario","🕒","Horario"],["mis","🗒️","Mis reservas"],["fallas","🔧","Reportar"],["novedades","📢","Novedades"]];
+ if(esAdmin())T.push(["admin","🛠️","Encargado"]);
  $("#app").innerHTML=`<header class="sticky top-0 z-20 flex items-center gap-3 bg-indigo-700 px-4 py-3 text-white">
   <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-sm"><img src="images/logo-escuela.png" alt="Escuela Santa Filomena" class="h-full w-full object-contain"></div>
-  <div class="min-w-0 flex-1"><div class="truncate text-base font-semibold">Hola, ${esc(USER.nombre.split(" ")[0])} \u{1F44B}</div><div class="truncate text-sm text-indigo-200">Sala de Enlaces</div></div>
+  <div class="min-w-0 flex-1"><div class="truncate text-base font-semibold">Hola, ${esc(USER.nombre.split(" ")[0])} 👋</div><div class="truncate text-sm text-indigo-200">Sala de Enlaces</div></div>
   <div class="relative">
-   <button id="notification-toggle" type="button" aria-expanded="false" aria-controls="notifications-panel" aria-label="Notificaciones" class="relative rounded-lg bg-indigo-800 p-2 text-xl" title="Notificaciones">\u{1F514}<span id="notification-count" hidden class="absolute -right-1 -top-1 min-w-5 rounded-full bg-rose-500 px-1 text-xs font-bold leading-5 text-white"></span></button>
+   <button id="notification-toggle" type="button" aria-expanded="false" aria-controls="notifications-panel" aria-label="Notificaciones" class="relative rounded-lg bg-indigo-800 p-2 text-xl" title="Notificaciones">🔔<span id="notification-count" hidden class="absolute -right-1 -top-1 min-w-5 rounded-full bg-rose-500 px-1 text-xs font-bold leading-5 text-white"></span></button>
    <section id="notifications-panel" hidden aria-labelledby="notifications-title" class="notifications-panel z-50 rounded-2xl bg-white p-4 text-slate-800 shadow-xl ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-700">
-    <div class="sticky top-0 z-10 -mx-4 -mt-4 mb-3 flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900"><h2 id="notifications-title" class="text-lg font-semibold">Notificaciones</h2><div class="flex shrink-0 items-center gap-1"><button id="notification-mark-all" type="button" class="min-h-11 rounded-lg px-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50 dark:text-indigo-300 dark:hover:bg-slate-800">Marcar le\u00eddas</button><button id="notification-close" type="button" aria-label="Cerrar notificaciones" class="min-h-11 min-w-11 rounded-full text-2xl leading-none text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">\u00d7</button></div></div>
+    <div class="sticky top-0 z-10 -mx-4 -mt-4 mb-3 flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900"><h2 id="notifications-title" class="text-lg font-semibold">Notificaciones</h2><div class="flex shrink-0 items-center gap-1"><button id="notification-mark-all" type="button" class="min-h-11 rounded-lg px-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50 dark:text-indigo-300 dark:hover:bg-slate-800">Marcar leídas</button><button id="notification-close" type="button" aria-label="Cerrar notificaciones" class="min-h-11 min-w-11 rounded-full text-2xl leading-none text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">×</button></div></div>
     <button id="notification-enable" type="button" class="mb-3 w-full rounded-xl bg-indigo-600 px-3 py-2.5 text-sm font-semibold text-white">Activar avisos del dispositivo</button>
     <p id="notifications-status" role="status" class="mb-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300"></p>
-    <p id="notifications-empty" class="rounded-xl bg-slate-50 p-4 text-center text-base text-slate-700 dark:bg-slate-800 dark:text-slate-200">Todav\u00eda no tienes avisos.</p>
+    <p id="notifications-empty" class="rounded-xl bg-slate-50 p-4 text-center text-base text-slate-700 dark:bg-slate-800 dark:text-slate-200">Todavía no tienes avisos.</p>
     <ul id="notifications-list" aria-live="polite" class="space-y-2"></ul>
    </section>
   </div>
-  <button id="out" class="rounded-lg bg-indigo-800 px-3 py-2 text-sm">Cerrar sesi\u00f3n</button></header>
+  <button id="out" class="rounded-lg bg-indigo-800 px-3 py-2 text-sm">Cerrar sesión</button></header>
  <main class="page-enter px-4 pb-28 pt-3"><div class="mb-3">${controlesTexto()}</div>${instBanner()}${mostrarEstadoServidor()}${c}</main>
- ${st.tab==="agenda"?`<button id="fab" class="fixed bottom-20 right-4 z-30 rounded-full bg-indigo-600 px-5 py-3.5 text-sm font-semibold text-white shadow-lg" style="margin-bottom:env(safe-area-inset-bottom,0px)">\uff0b Reservar</button>`:""}
- <nav aria-label="Navegaci\u00f3n principal" class="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900" style="padding-bottom:env(safe-area-inset-bottom,0px)"><div class="mx-auto flex max-w-md">${T.map(t=>`<button data-t="${t[0]}" aria-current="${st.tab===t[0]?"page":"false"}" class="flex-1 py-2.5 text-center text-xs ${st.tab===t[0]?"font-semibold text-indigo-600 dark:text-indigo-300":"text-slate-500 dark:text-slate-400"}"><div class="text-xl leading-none">${t[1]}</div>${t[2]}</button>`).join("")}</div></nav>`;
+ ${st.tab==="agenda"?`<button id="fab" class="fixed bottom-20 right-4 z-30 rounded-full bg-indigo-600 px-5 py-3.5 text-sm font-semibold text-white shadow-lg" style="margin-bottom:env(safe-area-inset-bottom,0px)">＋ Reservar</button>`:""}
+ <nav aria-label="Navegación principal" class="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900" style="padding-bottom:env(safe-area-inset-bottom,0px)"><div class="mx-auto flex max-w-md">${T.map(t=>`<button data-t="${t[0]}" aria-current="${st.tab===t[0]?"page":"false"}" class="flex-1 py-2.5 text-center text-xs ${st.tab===t[0]?"font-semibold text-indigo-600 dark:text-indigo-300":"text-slate-500 dark:text-slate-400"}"><div class="text-xl leading-none">${t[1]}</div>${t[2]}</button>`).join("")}</div></nav>`;
 }
 
-/* \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 AGENDA \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 */
+
+/* ═════════ AGENDA ═════════ */
 function vistaListaEspera(){
  const activas=waitlistEntries.filter(entry=>["EN_ESPERA","LIBERADO"].includes(entry.estado));
  const lista=activas.map(entry=>{
   const liberado=entry.estado==="LIBERADO";
   return`<article class="rounded-xl border ${liberado?"border-emerald-400 bg-emerald-50 dark:bg-emerald-900/20":"border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800"} p-3">
-   <p class="text-sm"><b>${liberado?"\u00a1Horario disponible!":"En espera"}</b> \u00b7 ${esc(fLarga(entry.fecha))} \u00b7 Bloque ${esc(entry.bloque)}</p>
-   <p class="mt-1 text-xs text-slate-600 dark:text-slate-300">${liberado?"No est\u00e1 reservado: env\u00eda una solicitud normal para pedirlo.":"Te avisaremos aqu\u00ed cuando se libere."}</p>
+   <p class="text-sm"><b>${liberado?"¡Horario disponible!":"En espera"}</b> · ${esc(fLarga(entry.fecha))} · Bloque ${esc(entry.bloque)}</p>
+   <p class="mt-1 text-xs text-slate-600 dark:text-slate-300">${liberado?"No está reservado: envía una solicitud normal para pedirlo.":"Te avisaremos aquí cuando se libere."}</p>
    <div class="mt-2 flex gap-2">${liberado?`<button data-wait-use="${esc(entry.id)}" class="flex-1 rounded-lg bg-indigo-600 px-2 py-2 text-sm font-semibold text-white">Solicitar horario</button>`:""}<button data-wait-cancel="${esc(entry.id)}" class="rounded-lg border border-slate-400 px-2 py-2 text-sm">Salir de la lista</button></div>
   </article>`;
  }).join("");
@@ -834,61 +844,64 @@ function vistaListaEspera(){
  ${activas.length?`<section class="${card} mb-3 space-y-2"><h2 class="font-semibold">Lista de espera</h2>${lista}</section>`:""}`;
 }
 
+
 function vAgenda(){
  const ds=semDias(),a=ds[0].f,z=ds[4].f;
- const strip=ds.map(d=>`<button data-dia="${d.f}" aria-pressed="${d.f===st.dia}" class="flex flex-1 flex-col items-center rounded-2xl py-2 ${d.f===st.dia?"bg-indigo-600 text-white":"bg-white text-slate-700 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700"}"><span class="text-xs">${d.n}</span><span class="text-lg font-semibold leading-tight">${d.num}</span><span class="text-[10px]">${d.f===HOY?"hoy":d.f===MIN?"1\u00aa reg.":"&nbsp;"}</span></button>`).join("");
+ const strip=ds.map(d=>`<button data-dia="${d.f}" aria-pressed="${d.f===st.dia}" class="flex flex-1 flex-col items-center rounded-2xl py-2 ${d.f===st.dia?"bg-indigo-600 text-white":"bg-white text-slate-700 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700"}"><span class="text-xs">${d.n}</span><span class="text-lg font-semibold leading-tight">${d.num}</span><span class="text-[10px]">${d.f===HOY?"hoy":d.f===MIN?"1ª reg.":"&nbsp;"}</span></button>`).join("");
  const urg=st.dia>=HOY&&st.dia<MIN;
  const disponibilidadLista=enRangoDisponibilidad(st.dia);
  let lista;
- if(!esHabil(st.dia)){lista=`<div class="${card} text-center text-sm text-slate-500">D\u00eda no h\u00e1bil (feriado). No hay reservas.</div>`}
+ if(!esHabil(st.dia)){lista=`<div class="${card} text-center text-sm text-slate-500">Día no hábil (feriado). No hay reservas.</div>`}
  else lista=BL.map((b,i)=>{
-  const r=ocupado(st.dia,i+1),p=pendiente(st.dia,i+1),pas=bloquePasado(st.dia,i),permite=bloquePermiteReserva(i+1),hora=`<div class="w-24 shrink-0 text-xs leading-tight text-slate-500 dark:text-slate-400"><b class="text-sm text-slate-800 dark:text-slate-100">${b[0]}\u2013${b[1]}</b><br>Bloque ${i+1}</div>`;
-  if(r){if(r.remote){const espera=waitlistEntries.find(entry=>entry.fecha===st.dia&&Number(entry.bloque)===i+1&&["EN_ESPERA","LIBERADO"].includes(entry.estado));const accion=espera?`<span class="text-xs ${espera.estado==="LIBERADO"?"text-emerald-700 dark:text-emerald-300":"text-indigo-700 dark:text-indigo-300"}">${espera.estado==="LIBERADO"?"Aviso recibido":"En lista de espera"}</span>`:permite&&!pas?`<button data-wait-join="${i+1}" data-wait-date="${esc(st.dia)}" class="rounded-lg border border-indigo-500 px-2 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300">Avisarme</button>`:"";return`<div class="${card} flex items-center gap-3">${hora}<div class="flex-1 text-base font-medium text-slate-600 dark:text-slate-300">Horario ocupado</div>${accion}</div>`}const mia=r.e===ME;return`<div class="${card} flex items-center gap-3 ${mia?"!ring-2 !ring-indigo-500":""}">${hora}<div class="min-w-0 flex-1"><div class="truncate text-sm font-medium">${esc(r.curso)} \u00b7 ${mia?"T\u00fa":esc(r.doc)}</div><div class="text-xs text-slate-500 dark:text-slate-400">${r.pcs} computadores${r.esp?" \u00b7 \u26a1 solicitud especial":""}</div></div>${badge(r.est)}</div>`}
-  if(p)return`<div class="${card} flex items-center gap-3 border-amber-300 dark:border-amber-600">${hora}<span class="min-w-0 flex-1 text-sm text-amber-800 dark:text-amber-200">Solicitud pendiente \u00b7 no bloquea hasta aprobarse</span>${badge("pendiente")}${permite&&!pas?`<button data-res="${i+1}" class="text-sm font-semibold text-indigo-600 dark:text-indigo-300">Solicitar \u203a</button>`:""}</div>`;
+  const r=ocupado(st.dia,i+1),p=pendiente(st.dia,i+1),pas=bloquePasado(st.dia,i),permite=bloquePermiteReserva(i+1),hora=`<div class="w-24 shrink-0 text-xs leading-tight text-slate-500 dark:text-slate-400"><b class="text-sm text-slate-800 dark:text-slate-100">${b[0]}–${b[1]}</b><br>Bloque ${i+1}</div>`;
+  if(r){if(r.remote){const espera=waitlistEntries.find(entry=>entry.fecha===st.dia&&Number(entry.bloque)===i+1&&["EN_ESPERA","LIBERADO"].includes(entry.estado));const accion=espera?`<span class="text-xs ${espera.estado==="LIBERADO"?"text-emerald-700 dark:text-emerald-300":"text-indigo-700 dark:text-indigo-300"}">${espera.estado==="LIBERADO"?"Aviso recibido":"En lista de espera"}</span>`:permite&&!pas?`<button data-wait-join="${i+1}" data-wait-date="${esc(st.dia)}" class="rounded-lg border border-indigo-500 px-2 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300">Avisarme</button>`:"";return`<div class="${card} flex items-center gap-3">${hora}<div class="flex-1 text-base font-medium text-slate-600 dark:text-slate-300">Horario ocupado</div>${accion}</div>`}const mia=r.e===ME;return`<div class="${card} flex items-center gap-3 ${mia?"!ring-2 !ring-indigo-500":""}">${hora}<div class="min-w-0 flex-1"><div class="truncate text-sm font-medium">${esc(r.curso)} · ${mia?"Tú":esc(r.doc)}</div><div class="text-xs text-slate-500 dark:text-slate-400">${r.pcs} computadores${r.esp?" · ⚡ solicitud especial":""}</div></div>${badge(r.est)}</div>`}
+  if(p)return`<div class="${card} flex items-center gap-3 border-amber-300 dark:border-amber-600">${hora}<span class="min-w-0 flex-1 text-sm text-amber-800 dark:text-amber-200">Solicitud pendiente · no bloquea hasta aprobarse</span>${badge("pendiente")}${permite&&!pas?`<button data-res="${i+1}" class="text-sm font-semibold text-indigo-600 dark:text-indigo-300">Solicitar ›</button>`:""}</div>`;
   if(!permite)return`<div class="${card} flex items-center gap-3 opacity-60">${hora}<span class="flex-1 text-sm text-slate-500">No alcanza a completar 2 horas antes del cierre (15:25).</span></div>`;
-  if(!disponibilidadLista)return`<button ${pas?"disabled":""} data-res="${i+1}" class="flex w-full items-center gap-3 rounded-2xl border-2 border-dashed border-amber-300 p-3.5 text-left dark:border-amber-600 ${pas?"opacity-40":""}">${hora}<span class="flex-1 text-sm text-amber-800 dark:text-amber-200">${availabilityLoading?"Consultando disponibilidad; puedes dejar una solicitud":"Disponibilidad sin confirmar; se validar\u00e1 al conectar"}</span>${pas?"":`<span class="text-sm font-semibold text-indigo-600 dark:text-indigo-300">Solicitar \u203a</span>`}</button>`;
-  return`<button ${pas?"disabled":""} data-res="${i+1}" class="flex w-full items-center gap-3 rounded-2xl border-2 border-dashed ${urg&&!pas?"border-amber-300 dark:border-amber-600":"border-slate-300 dark:border-slate-600"} p-3.5 text-left ${pas?"opacity-40":""}">${hora}<span class="flex-1 text-sm ${urg?"text-amber-700 dark:text-amber-300":"text-emerald-700 dark:text-emerald-300"}">${urg?"Libre \u00b7 fuera de plazo":"Libre"}</span>${pas?"":`<span class="text-sm font-semibold text-indigo-600 dark:text-indigo-300">${urg?"Pedir evaluaci\u00f3n":"Reservar"} \u203a</span>`}</button>`}).join("");
- return`${!disponibilidadLista?`<div role="status" class="mb-3 rounded-xl ${availabilityError?"bg-rose-50 text-rose-800 dark:bg-rose-900/30 dark:text-rose-100":"bg-indigo-50 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-100"} p-3 text-sm">${availabilityError?`${esc(availabilityError)} <button id="retryAvailability" class="ml-1 font-semibold underline">Reintentar consulta</button><div class="mt-1">Puedes guardar la solicitud; el servidor revisar\u00e1 la disponibilidad al reconectar.</div>`:availabilityLoading?"Consultando disponibilidad\u2026":""}</div>`:""}${vistaListaEspera()}<div class="mb-3">${avisoPlazo()}</div>
- <div class="${card} mb-3 text-sm"><b>\u00bfC\u00f3mo reservar?</b><ol class="mt-1 list-decimal space-y-1 pl-5"><li>Elige un d\u00eda y un inicio libre seg\u00fan los horarios del Excel.</li><li>Cada solicitud dura 2 horas desde el inicio elegido y bloquea los tramos que se crucen con ese horario.</li><li>Completa curso, asignatura y computadores; luego revisa el estado en \u00abMis reservas\u00bb.</li></ol><p class="mt-2">Solo se permiten inicios que completen las 2 horas antes del cierre de las 15:25. La reserva se confirma cuando el Encargado la aprueba.</p></div>
- <details class="${card} mb-3"><summary class="flex items-center justify-between gap-2 font-semibold text-slate-800 dark:text-slate-100">Checklist del docente para la clase <span aria-hidden="true" class="text-indigo-600">\u2304</span></summary>
+  if(!disponibilidadLista)return`<button ${pas?"disabled":""} data-res="${i+1}" class="flex w-full items-center gap-3 rounded-2xl border-2 border-dashed border-amber-300 p-3.5 text-left dark:border-amber-600 ${pas?"opacity-40":""}">${hora}<span class="flex-1 text-sm text-amber-800 dark:text-amber-200">${availabilityLoading?"Consultando disponibilidad; puedes dejar una solicitud":"Disponibilidad sin confirmar; se validará al conectar"}</span>${pas?"":`<span class="text-sm font-semibold text-indigo-600 dark:text-indigo-300">Solicitar ›</span>`}</button>`;
+  return`<button ${pas?"disabled":""} data-res="${i+1}" class="flex w-full items-center gap-3 rounded-2xl border-2 border-dashed ${urg&&!pas?"border-amber-300 dark:border-amber-600":"border-slate-300 dark:border-slate-600"} p-3.5 text-left ${pas?"opacity-40":""}">${hora}<span class="flex-1 text-sm ${urg?"text-amber-700 dark:text-amber-300":"text-emerald-700 dark:text-emerald-300"}">${urg?"Libre · fuera de plazo":"Libre"}</span>${pas?"":`<span class="text-sm font-semibold text-indigo-600 dark:text-indigo-300">${urg?"Pedir evaluación":"Reservar"} ›</span>`}</button>`}).join("");
+ return`${!disponibilidadLista?`<div role="status" class="mb-3 rounded-xl ${availabilityError?"bg-rose-50 text-rose-800 dark:bg-rose-900/30 dark:text-rose-100":"bg-indigo-50 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-100"} p-3 text-sm">${availabilityError?`${esc(availabilityError)} <button id="retryAvailability" class="ml-1 font-semibold underline">Reintentar consulta</button><div class="mt-1">Puedes guardar la solicitud; el servidor revisará la disponibilidad al reconectar.</div>`:availabilityLoading?"Consultando disponibilidad…":""}</div>`:""}${vistaListaEspera()}<div class="mb-3">${avisoPlazo()}</div>
+ <div class="${card} mb-3 text-sm"><b>¿Cómo reservar?</b><ol class="mt-1 list-decimal space-y-1 pl-5"><li>Elige un día y un inicio libre según los horarios del Excel.</li><li>Cada solicitud dura 2 horas desde el inicio elegido y bloquea los tramos que se crucen con ese horario.</li><li>Completa curso, asignatura y computadores; luego revisa el estado en «Mis reservas».</li></ol><p class="mt-2">Solo se permiten inicios que completen las 2 horas antes del cierre de las 15:25. La reserva se confirma cuando el Encargado la aprueba.</p></div>
+ <details class="${card} mb-3"><summary class="flex items-center justify-between gap-2 font-semibold text-slate-800 dark:text-slate-100">Checklist del docente para la clase <span aria-hidden="true" class="text-indigo-600">⌄</span></summary>
   <div class="mt-2 space-y-3 text-sm">
-   <div class="rounded-xl bg-sky-50 p-3 text-sky-950 dark:bg-sky-900/30 dark:text-sky-100"><b>Antes de empezar</b><ul class="mt-1 list-disc space-y-1 pl-5"><li>Ingresa con autorizaci\u00f3n del Encargado o en presencia del docente responsable.</li><li>Registra la sesi\u00f3n en la Bit\u00e1cora de uso de Recursos Enlaces al inicio.</li><li>Permanece en la sala y supervisa activamente a los estudiantes.</li><li>Respeta el aforo: m\u00e1ximo 35 estudiantes y 40 personas en total; mant\u00e9n despejadas las v\u00edas de evacuaci\u00f3n.</li></ul></div>
-   <div class="rounded-xl bg-emerald-50 p-3 text-emerald-950 dark:bg-emerald-900/30 dark:text-emerald-100"><b>Durante la clase</b><ul class="mt-1 list-disc space-y-1 pl-5"><li>No se permite comer ni beber; los estudiantes deben ingresar con las manos limpias.</li><li>No se deben instalar programas ni conectar USB/dispositivos externos sin revisi\u00f3n del Encargado.</li><li>No se deben desconectar, apagar o reiniciar equipos sin autorizaci\u00f3n. No manipules tableros el\u00e9ctricos, enchufes, canaletas ni cableado.</li><li>Usa solo sitios y recursos de la planificaci\u00f3n. Fotos, grabaciones y c\u00e1maras requieren instrucci\u00f3n expl\u00edcita del docente.</li><li>Protege la privacidad: no compartas credenciales ni accedas a archivos o cuentas de otras personas; no se permite el ciberacoso ni la suplantaci\u00f3n.</li></ul></div>
-   <div class="rounded-xl bg-amber-50 p-3 text-amber-950 dark:bg-amber-900/30 dark:text-amber-100"><b>Al terminar o ante un problema</b><ul class="mt-1 list-disc space-y-1 pl-5"><li>Indica a los estudiantes cerrar sus cuentas, dejar la pantalla inicial, ordenar la silla y limpiar el puesto.</li><li>Informa a la brevedad cualquier falla, da\u00f1o o incidencia al Encargado y deja registro.</li><li>Si no usar\u00e1s la sala, avisa cuanto antes al Encargado.</li></ul></div>
-   <p class="text-xs text-slate-600 dark:text-slate-300">Tablets y notebooks: solicitar con 5 d\u00edas h\u00e1biles de anticipaci\u00f3n. Instalaci\u00f3n o prueba de software: solicitar con 10 d\u00edas h\u00e1biles.</p>
+   <div class="rounded-xl bg-sky-50 p-3 text-sky-950 dark:bg-sky-900/30 dark:text-sky-100"><b>Antes de empezar</b><ul class="mt-1 list-disc space-y-1 pl-5"><li>Ingresa con autorización del Encargado o en presencia del docente responsable.</li><li>Registra la sesión en la Bitácora de uso de Recursos Enlaces al inicio.</li><li>Permanece en la sala y supervisa activamente a los estudiantes.</li><li>Respeta el aforo: máximo 35 estudiantes y 40 personas en total; mantén despejadas las vías de evacuación.</li></ul></div>
+   <div class="rounded-xl bg-emerald-50 p-3 text-emerald-950 dark:bg-emerald-900/30 dark:text-emerald-100"><b>Durante la clase</b><ul class="mt-1 list-disc space-y-1 pl-5"><li>No se permite comer ni beber; los estudiantes deben ingresar con las manos limpias.</li><li>No se deben instalar programas ni conectar USB/dispositivos externos sin revisión del Encargado.</li><li>No se deben desconectar, apagar o reiniciar equipos sin autorización. No manipules tableros eléctricos, enchufes, canaletas ni cableado.</li><li>Usa solo sitios y recursos de la planificación. Fotos, grabaciones y cámaras requieren instrucción explícita del docente.</li><li>Protege la privacidad: no compartas credenciales ni accedas a archivos o cuentas de otras personas; no se permite el ciberacoso ni la suplantación.</li></ul></div>
+   <div class="rounded-xl bg-amber-50 p-3 text-amber-950 dark:bg-amber-900/30 dark:text-amber-100"><b>Al terminar o ante un problema</b><ul class="mt-1 list-disc space-y-1 pl-5"><li>Indica a los estudiantes cerrar sus cuentas, dejar la pantalla inicial, ordenar la silla y limpiar el puesto.</li><li>Informa a la brevedad cualquier falla, daño o incidencia al Encargado y deja registro.</li><li>Si no usarás la sala, avisa cuanto antes al Encargado.</li></ul></div>
+   <p class="text-xs text-slate-600 dark:text-slate-300">Tablets y notebooks: solicitar con 5 días hábiles de anticipación. Instalación o prueba de software: solicitar con 10 días hábiles.</p>
   </div>
  </details>
- <div class="mb-2 flex items-center justify-between"><button data-sem="-1" aria-label="Semana anterior" class="h-10 w-10 rounded-full bg-white text-xl ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">\u2039</button><b class="text-sm">${fCorta(a)} \u2013 ${fCorta(z)}</b><button data-sem="1" aria-label="Semana siguiente" class="h-10 w-10 rounded-full bg-white text-xl ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">\u203a</button></div>
+ <div class="mb-2 flex items-center justify-between"><button data-sem="-1" aria-label="Semana anterior" class="h-10 w-10 rounded-full bg-white text-xl ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">‹</button><b class="text-sm">${fCorta(a)} – ${fCorta(z)}</b><button data-sem="1" aria-label="Semana siguiente" class="h-10 w-10 rounded-full bg-white text-xl ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">›</button></div>
  <div class="mb-3 flex gap-1.5">${strip}</div><h2 class="mb-2 text-sm font-semibold capitalize text-slate-600 dark:text-slate-300">${fLarga(st.dia)}</h2><div class="space-y-2">${lista}</div>`;
 }
+
 
 function vHorario(){
  const semanaActual=HORARIO_NOVIEMBRE.findIndex(s=>HOY>=s.desde&&HOY<=s.hasta);
  const semanaInicial=semanaActual>=0?semanaActual:HORARIO_NOVIEMBRE.findIndex(s=>s.desde>HOY);
  const reservas=reservasHorario().filter(r=>r.f>=HOY);
- const listaReservas=reservas.map(r=>`<div class="${card} flex items-center justify-between gap-3"><div class="min-w-0"><div class="font-semibold capitalize">${esc(fLarga(r.f))}</div><div class="text-sm text-slate-600 dark:text-slate-300">Bloque ${r.b} \u00b7 ${esc(horaReserva(r))} \u00b7 ${esc(duracionReserva(r))}</div></div><div class="flex shrink-0 flex-col items-end gap-1">${r.aprobada?badge("confirmada"):""}${r.pendiente?badge("pendiente"):""}</div></div>`).join("");
+ const listaReservas=reservas.map(r=>`<div class="${card} flex items-center justify-between gap-3"><div class="min-w-0"><div class="font-semibold capitalize">${esc(fLarga(r.f))}</div><div class="text-sm text-slate-600 dark:text-slate-300">Bloque ${r.b} · ${esc(horaReserva(r))} · ${esc(duracionReserva(r))}</div></div><div class="flex shrink-0 flex-col items-end gap-1">${r.aprobada?badge("confirmada"):""}${r.pendiente?badge("pendiente"):""}</div></div>`).join("");
  return`<h2 class="mb-1 text-lg font-semibold">Horario de uso de la Sala de Enlaces</h2>
  <div class="${card} mb-4 space-y-3">
-  <div><h3 class="font-semibold">Reservas de la sala</h3><p class="text-sm text-slate-600 dark:text-slate-300">Las reservas duran 2 horas desde la hora de inicio, seg\u00fan los tramos del Excel. Las pendientes se muestran, pero solo las aprobadas bloquean el horario. Se actualiza al entrar aqu\u00ed y cada minuto.</p></div>
-  <button id="refreshSchedule" class="w-full rounded-xl bg-indigo-600 py-2.5 font-semibold text-white" ${availabilityLoading?"disabled":""}>${availabilityLoading?"Actualizando\u2026":"\u21bb Actualizar horario"}</button>
+  <div><h3 class="font-semibold">Reservas de la sala</h3><p class="text-sm text-slate-600 dark:text-slate-300">Las reservas duran 2 horas desde la hora de inicio, según los tramos del Excel. Las pendientes se muestran, pero solo las aprobadas bloquean el horario. Se actualiza al entrar aquí y cada minuto.</p></div>
+  <button id="refreshSchedule" class="w-full rounded-xl bg-indigo-600 py-2.5 font-semibold text-white" ${availabilityLoading?"disabled":""}>${availabilityLoading?"Actualizando…":"↻ Actualizar horario"}</button>
   ${availabilityError?`<p role="alert" class="text-sm text-rose-700 dark:text-rose-300">${esc(availabilityError)}</p>`:""}
-  ${availabilityLoading?`<p role="status" class="text-sm text-slate-500">Consultando reservas\u2026</p>`:""}
-  ${!availabilityError&&!availabilityLoading&&!enRangoDisponibilidad(HOY)?`<p role="status" class="text-sm text-slate-500">La disponibilidad todav\u00eda no est\u00e1 confirmada.</p>`:""}
-  <div class="space-y-2">${listaReservas||(!availabilityLoading&&!availabilityError?`<p class="text-sm text-slate-600 dark:text-slate-300">No hay reservas solicitadas o aprobadas en los pr\u00f3ximos 45 d\u00edas.</p>`:"")}</div>
+  ${availabilityLoading?`<p role="status" class="text-sm text-slate-500">Consultando reservas…</p>`:""}
+  ${!availabilityError&&!availabilityLoading&&!enRangoDisponibilidad(HOY)?`<p role="status" class="text-sm text-slate-500">La disponibilidad todavía no está confirmada.</p>`:""}
+  <div class="space-y-2">${listaReservas||(!availabilityLoading&&!availabilityError?`<p class="text-sm text-slate-600 dark:text-slate-300">No hay reservas solicitadas o aprobadas en los próximos 45 días.</p>`:"")}</div>
  </div>
- <h3 class="mb-1 text-base font-semibold">Horario de uso seg\u00fan la planilla</h3>
- <p class="mb-3 text-sm text-slate-600 dark:text-slate-300">Horario docente de noviembre de 2026. Las reservas solicitadas y aprobadas aparecen en la secci\u00f3n anterior.</p>
+ <h3 class="mb-1 text-base font-semibold">Horario de uso según la planilla</h3>
+ <p class="mb-3 text-sm text-slate-600 dark:text-slate-300">Horario docente de noviembre de 2026. Las reservas solicitadas y aprobadas aparecen en la sección anterior.</p>
  <div class="space-y-3">${HORARIO_NOVIEMBRE.map((semana,i)=>`<details class="${card}" ${i===semanaInicial?"open":""}>
-  <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-semibold"><span>Semana ${esc(semana.titulo)}</span><span class="text-xs font-normal text-slate-500">${semana.dias.length} ${semana.dias.length===1?"d\u00eda":"d\u00edas"}</span></summary>
+  <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-semibold"><span>Semana ${esc(semana.titulo)}</span><span class="text-xs font-normal text-slate-500">${semana.dias.length} ${semana.dias.length===1?"día":"días"}</span></summary>
   <div class="mt-3 overflow-x-auto rounded-xl ring-1 ring-slate-200 dark:ring-slate-700">
    <table class="min-w-[640px] w-full border-collapse text-left text-xs">
     <caption class="sr-only">Horario de uso, semana ${esc(semana.titulo)}</caption>
     <thead><tr class="bg-indigo-50 text-indigo-900 dark:bg-slate-700 dark:text-indigo-100"><th scope="col" class="border-b border-slate-200 p-2 dark:border-slate-600">Horario</th>${semana.dias.map(d=>`<th scope="col" class="border-b border-slate-200 p-2 dark:border-slate-600">${esc(d)}</th>`).join("")}</tr></thead>
-    <tbody>${[...semana.filas].sort((a,b)=>a.hora.localeCompare(b.hora)).map(f=>`<tr><th scope="row" class="whitespace-nowrap border-b border-slate-200 p-2 font-semibold dark:border-slate-700">${esc(f.hora)}</th>${f.comun?`<td colspan="${semana.dias.length}" class="border-b border-slate-200 bg-slate-50 p-2 text-center dark:border-slate-700 dark:bg-slate-800">${esc(f.comun)}</td>`:f.celdas.map(c=>`<td class="min-w-28 border-b border-slate-200 p-2 dark:border-slate-700">${c?esc(c):`<span class="sr-only">Sin actividad registrada</span><span aria-hidden="true" class="text-slate-400">\u2014</span>`}</td>`).join("")}</tr>`).join("")}</tbody>
+    <tbody>${[...semana.filas].sort((a,b)=>a.hora.localeCompare(b.hora)).map(f=>`<tr><th scope="row" class="whitespace-nowrap border-b border-slate-200 p-2 font-semibold dark:border-slate-700">${esc(f.hora)}</th>${f.comun?`<td colspan="${semana.dias.length}" class="border-b border-slate-200 bg-slate-50 p-2 text-center dark:border-slate-700 dark:bg-slate-800">${esc(f.comun)}</td>`:f.celdas.map(c=>`<td class="min-w-28 border-b border-slate-200 p-2 dark:border-slate-700">${c?esc(c):`<span class="sr-only">Sin actividad registrada</span><span aria-hidden="true" class="text-slate-400">—</span>`}</td>`).join("")}</tr>`).join("")}</tbody>
    </table>
   </div>
  </details>`).join("")}</div>`;
 }
+
 
 function usoQueueKey(){return USAGE_QUEUE_PREFIX+encodeURIComponent(ME)}
 function guardarColaUsos(){
@@ -900,7 +913,7 @@ function cargarColaUsos(){
  try{
   const saved=localStorage.getItem(usoQueueKey());if(!saved)return;
   const parsed=JSON.parse(saved);
-  if(!Array.isArray(parsed))throw new Error("La cola de registros no tiene un formato v\u00e1lido.");
+  if(!Array.isArray(parsed))throw new Error("La cola de registros no tiene un formato válido.");
   usageQueue=parsed.filter(item=>item&&typeof item.id==="string"&&typeof item.solicitudId==="string"&&["entrada","salida"].includes(item.accion)).slice(0,100);
  }catch(error){console.error("No se pudo cargar la cola de registros de uso:",error);usageQueueError="No se pudieron leer los registros pendientes de este dispositivo."}
 }
@@ -914,7 +927,7 @@ function cargarColaCierres(){
  try{
   const saved=localStorage.getItem(cierreQueueKey());if(!saved)return;
   const parsed=JSON.parse(saved);
-  if(!Array.isArray(parsed))throw new Error("La cola de cierres no tiene un formato v\u00e1lido.");
+  if(!Array.isArray(parsed))throw new Error("La cola de cierres no tiene un formato válido.");
   closureQueue=parsed.filter(item=>item&&typeof item.id==="string"&&typeof item.solicitudId==="string"&&["ordenada","requiere_aseo"].includes(item.estadoSala)&&typeof item.observacion==="string").slice(0,100);
  }catch(error){console.error("No se pudo cargar la cola de cierres:",error);closureQueueError="No se pudieron leer los cierres guardados en este dispositivo."}
 }
@@ -931,8 +944,8 @@ async function sincronizarCierres(){
     if(!guardarColaCierres()){closureQueue=guardados;break}
     completados=true;
    }catch(error){
-    if(error.retryable){closureQueueError="No se pudo sincronizar todav\u00eda; el cierre permanece guardado en este dispositivo.";break}
-    cierre.status="error";cierre.lastError=error.message||"El servidor rechaz\u00f3 este cierre.";guardarColaCierres();closureQueueError="Hay un cierre que necesita atenci\u00f3n antes de volver a sincronizar.";break
+    if(error.retryable){closureQueueError="No se pudo sincronizar todavía; el cierre permanece guardado en este dispositivo.";break}
+    cierre.status="error";cierre.lastError=error.message||"El servidor rechazó este cierre.";guardarColaCierres();closureQueueError="Hay un cierre que necesita atención antes de volver a sincronizar.";break
    }
   }
   if(completados&&st.logged&&ME===usuarioSolicitado)await cargarMisReservas();
@@ -955,7 +968,7 @@ async function registrarUsoOffline(reserva,accion){
  if(!reserva||!reserva.backendId||reserva.est!=="confirmada"||reserva.f!==HOY){toast("Solo puedes registrar el uso de una reserva aprobada para hoy.");return false}
  const registros=registrosUsoReserva(reserva),entrada=registros.some(item=>item.accion==="entrada"),salida=registros.some(item=>item.accion==="salida");
  if((accion==="entrada"&&entrada)||(accion==="salida"&&!entrada)||(accion==="salida"&&salida)){toast(accion==="entrada"?"La entrada ya fue registrada.":!entrada?"Registra primero la entrada.":"La salida ya fue registrada.");return false}
- if(!["entrada","salida"].includes(accion)){toast("Tipo de marca no v\u00e1lido.");return false}
+ if(!["entrada","salida"].includes(accion)){toast("Tipo de marca no válido.");return false}
  const ahora=new Date(),hora=ahora.toLocaleTimeString("es-CL",{hour:"2-digit",minute:"2-digit",hour12:false});
  const id=window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)+"-"+Math.random().toString(36).slice(2);
  const uso={id:id,solicitudId:String(reserva.backendId),accion:accion,hora:hora,fechaHora:ahora.toISOString(),status:"queued"};
@@ -979,8 +992,8 @@ async function sincronizarUsos(){
     completados=true;
     if(!serverUsages.some(item=>String(item.id)===uso.id))serverUsages.push({id:uso.id,solicitudId:uso.solicitudId,accion:uso.accion,hora:data.hora||uso.hora});
    }catch(error){
-    if(error.retryable){usageQueueError="No se pudo sincronizar todav\u00eda; el registro permanece guardado en este dispositivo.";break}
-    uso.status="error";uso.lastError=error.message||"El servidor rechaz\u00f3 este registro.";guardarColaUsos();usageQueueError="Hay un registro que necesita atenci\u00f3n antes de volver a sincronizar.";break
+    if(error.retryable){usageQueueError="No se pudo sincronizar todavía; el registro permanece guardado en este dispositivo.";break}
+    uso.status="error";uso.lastError=error.message||"El servidor rechazó este registro.";guardarColaUsos();usageQueueError="Hay un registro que necesita atención antes de volver a sincronizar.";break
    }
   }
   if(completados&&st.logged&&ME===usuarioSolicitado)await cargarMisReservas();
@@ -993,7 +1006,7 @@ async function sincronizarUsos(){
 }
 function reservasInformeUsos(){return RS().filter(r=>r.e===ME&&String(r.f||"").startsWith(mesInformeUsos)).sort((a,b)=>a.f.localeCompare(b.f)||a.b-b.b)}
 function generarCsvUsos(){const reservas=reservasInformeUsos();if(!reservas.length){toast("No hay registros para el mes seleccionado.");return}const filas=[["Fecha","Horario","Curso","Asignatura","Estado","Entrada","Salida","Cierre","Observaciones"]];reservas.forEach(r=>{const registros=registrosUsoReserva(r),entrada=registros.find(x=>x.accion==="entrada"),salida=registros.find(x=>x.accion==="salida"),cierre=r.cierreDatos||{};filas.push([r.f,horaReserva(r),r.curso,r.asig,EST[r.est]?.[0]||r.est,entrada?horaUso(entrada):"",salida?horaUso(salida):"",cierre.estadoSala?(cierre.estadoSala==="requiere_aseo"?"Requiere aseo":"Sala ordenada"):"",cierre.observacion||""])});const csv="\ufeff"+filas.map(row=>row.map(v=>"\""+String(v??"").replace(/\"/g,"\"\"")+"\"").join(",")).join("\r\n"),blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`registro-sala-enlaces-${mesInformeUsos}.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast("Archivo CSV descargado.")}
-async function sincronizarTodo(){await Promise.all([sincronizarSolicitudes(),sincronizarUsos(),sincronizarCierres()]);await cargarMisReservas();render();toast("Sincronizaci\u00f3n completada.")}
+async function sincronizarTodo(){await Promise.all([sincronizarSolicitudes(),sincronizarUsos(),sincronizarCierres()]);await cargarMisReservas();render();toast("Sincronización completada.")}
 function generarPdfUsos(){
  const reservas=reservasInformeUsos();
  if(!reservas.length){toast("No hay reservas para incluir en el PDF.");return}
@@ -1002,14 +1015,14 @@ function generarPdfUsos(){
  const filas=reservas.map(reserva=>{
   const registros=registrosUsoReserva(reserva),entrada=registros.find(item=>item.accion==="entrada"),salida=registros.find(item=>item.accion==="salida"),cierre=reserva.cierreDatos||{};
   const estadoCierre=cierre.estadoSala?(cierre.estadoSala==="requiere_aseo"?"Requiere aseo":"Sala ordenada"):typeof cierre.ordenada==="boolean"?(cierre.ordenada?"Sala ordenada":"Requiere aseo"):"Sin cierre";
-  const observacion=String(cierre.observacion||"").trim()||"\u2014",fechaCierre=String(cierre.fecha||"");
+  const observacion=String(cierre.observacion||"").trim()||"—",fechaCierre=String(cierre.fecha||"");
   const estado=EST[reserva.est]?EST[reserva.est][0]:reserva.est;
   return "<tr><td>"+esc(fLarga(reserva.f))+"</td><td>"+esc(horaReserva(reserva))+"<br>Bloque "+esc(reserva.b)+"</td><td>"+esc(reserva.curso)+" / "+esc(reserva.asig)+"<br>"+esc(reserva.pcs)+" PCs</td><td>"+esc(estado)+"</td><td>"+esc(entrada?horaUso(entrada):"Sin marca")+(entrada&&entrada.status==="error"?" (error)":"")+"</td><td>"+esc(salida?horaUso(salida):"Sin marca")+(salida&&salida.status==="error"?" (error)":"")+"</td><td>"+esc(estadoCierre)+(fechaCierre?"<br>"+esc(fechaCierre):"")+"<br>"+esc(observacion)+"</td></tr>"
  }).join("");
- ventana.document.write("<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\"><title>Registro de uso - Sala de Enlaces</title><style>body{font:12px Arial,sans-serif;color:#172033;margin:24px}h1{font-size:20px;margin-bottom:4px}p{margin-top:0;color:#475569}table{width:100%;border-collapse:collapse}th,td{border:1px solid #94a3b8;padding:7px;text-align:left;vertical-align:top}th{background:#e2e8f0} @page{size:A4 landscape;margin:12mm}@media print{body{margin:0}}</style></head><body><h1>Registro de uso \u00b7 Sala de Enlaces</h1><p>Docente: "+esc(USER.nombre)+" \u00b7 Mes: "+esc(mesInformeUsos)+" \u00b7 Generado: "+esc(new Date().toLocaleString("es-CL"))+"</p><p>En el di\u00e1logo de impresi\u00f3n, elige \u00abGuardar como PDF\u00bb para descargarlo.</p><table><thead><tr><th>Fecha</th><th>Horario</th><th>Curso / asignatura</th><th>Estado</th><th>Entrada</th><th>Salida</th><th>Cierre y observaciones</th></tr></thead><tbody>"+filas+"</tbody></table></body></html>");
+ ventana.document.write("<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\"><title>Registro de uso - Sala de Enlaces</title><style>body{font:12px Arial,sans-serif;color:#172033;margin:24px}h1{font-size:20px;margin-bottom:4px}p{margin-top:0;color:#475569}table{width:100%;border-collapse:collapse}th,td{border:1px solid #94a3b8;padding:7px;text-align:left;vertical-align:top}th{background:#e2e8f0} @page{size:A4 landscape;margin:12mm}@media print{body{margin:0}}</style></head><body><h1>Registro de uso · Sala de Enlaces</h1><p>Docente: "+esc(USER.nombre)+" · Mes: "+esc(mesInformeUsos)+" · Generado: "+esc(new Date().toLocaleString("es-CL"))+"</p><p>En el diálogo de impresión, elige «Guardar como PDF» para descargarlo.</p><table><thead><tr><th>Fecha</th><th>Horario</th><th>Curso / asignatura</th><th>Estado</th><th>Entrada</th><th>Salida</th><th>Cierre y observaciones</th></tr></thead><tbody>"+filas+"</tbody></table></body></html>");
  ventana.document.close();ventana.focus();setTimeout(()=>ventana.print(),300)
 }
-/* \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 MIS RESERVAS \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 */
+/* ═════════ MIS RESERVAS ═════════ */
 function vMis(){
  const mis=RS().filter(r=>r.e===ME).sort((a,b)=>b.f.localeCompare(a.f)||b.b-a.b);
  const prox=mis.filter(r=>r.f>=HOY&&r.est!=="cancelada"&&r.est!=="completada");
@@ -1017,63 +1030,65 @@ function vMis(){
   const registros=registrosUsoReserva(r),entrada=registros.find(item=>item.accion==="entrada"),salida=registros.find(item=>item.accion==="salida");
   const puedeMarcar=(r.est==="confirmada"||r.est==="completada")&&r.f===HOY&&!!r.backendId;
   const accion=!entrada?"entrada":!salida?"salida":"";
-  const marca=puedeMarcar&&accion?"<button type=\"button\" data-uso=\""+accion+"\" data-uso-id=\""+esc(r.backendId)+"\" class=\"mt-2 w-full rounded-xl bg-emerald-600 py-2.5 font-semibold text-white\">"+(accion==="entrada"?"Registrar entrada":"Registrar salida")+" \u00b7 ahora</button>":"";
+  const marca=puedeMarcar&&accion?"<button type=\"button\" data-uso=\""+accion+"\" data-uso-id=\""+esc(r.backendId)+"\" class=\"mt-2 w-full rounded-xl bg-emerald-600 py-2.5 font-semibold text-white\">"+(accion==="entrada"?"Registrar entrada":"Registrar salida")+" · ahora</button>":"";
   const pendientes=registros.some(item=>item.status==="queued"),errorUso=registros.find(item=>item.status==="error");
-  const usoHtml=registros.length?"<div class=\"mt-2 rounded-lg bg-slate-50 p-2 text-sm dark:bg-slate-700\"><b>Registro de uso</b><p>Entrada: "+esc(entrada?horaUso(entrada):"Sin registrar")+" \u00b7 Salida: "+esc(salida?horaUso(salida):"Sin registrar")+"</p>"+(pendientes?"<p role=\"status\" class=\"text-amber-700 dark:text-amber-200\">Guardado en este dispositivo; pendiente de sincronizaci\u00f3n.</p>":"")+(errorUso?"<p role=\"alert\" class=\"text-rose-700 dark:text-rose-200\">No se sincroniz\u00f3: "+esc(errorUso.lastError||"Revisa la conexi\u00f3n y vuelve a intentar.")+"</p>":"")+"</div>":"";
+  const usoHtml=registros.length?"<div class=\"mt-2 rounded-lg bg-slate-50 p-2 text-sm dark:bg-slate-700\"><b>Registro de uso</b><p>Entrada: "+esc(entrada?horaUso(entrada):"Sin registrar")+" · Salida: "+esc(salida?horaUso(salida):"Sin registrar")+"</p>"+(pendientes?"<p role=\"status\" class=\"text-amber-700 dark:text-amber-200\">Guardado en este dispositivo; pendiente de sincronización.</p>":"")+(errorUso?"<p role=\"alert\" class=\"text-rose-700 dark:text-rose-200\">No se sincronizó: "+esc(errorUso.lastError||"Revisa la conexión y vuelve a intentar.")+"</p>":"")+"</div>":"";
   const cierre=r.cierreDatos||{},estadoCierre=cierre.estadoSala?(cierre.estadoSala==="requiere_aseo"?"Requiere aseo":"Sala ordenada"):typeof cierre.ordenada==="boolean"?(cierre.ordenada?"Sala ordenada":"Requiere aseo"):"";
   const cierrePendiente=closureQueue.find(item=>item.solicitudId===String(r.backendId||"")),cierreError=cierrePendiente&&cierrePendiente.status==="error";
-  const datosCierre=r.cierre?"<div class=\"mt-2 text-sm "+(cierrePendiente?"text-amber-700 dark:text-amber-200":"text-emerald-700 dark:text-emerald-300")+"\">"+(cierrePendiente?(cierreError?"\u26a0 Cierre pendiente: "+esc(cierrePendiente.lastError||"reintenta la sincronizaci\u00f3n."):"Cierre guardado aqu\u00ed; pendiente de sincronizaci\u00f3n."):"\u2713 Cierre sincronizado con el Encargado")+(estadoCierre?" \u00b7 "+esc(estadoCierre):"")+(cierre.observacion?"<br>Observaciones: "+esc(cierre.observacion):"")+(cierre.fecha?"<br>Fecha de cierre: "+esc(cierre.fecha):"")+"</div>":"";
+  const datosCierre=r.cierre?"<div class=\"mt-2 text-sm "+(cierrePendiente?"text-amber-700 dark:text-amber-200":"text-emerald-700 dark:text-emerald-300")+"\">"+(cierrePendiente?(cierreError?"⚠ Cierre pendiente: "+esc(cierrePendiente.lastError||"reintenta la sincronización."):"Cierre guardado aquí; pendiente de sincronización."):"✓ Cierre sincronizado con el Encargado")+(estadoCierre?" · "+esc(estadoCierre):"")+(cierre.observacion?"<br>Observaciones: "+esc(cierre.observacion):"")+(cierre.fecha?"<br>Fecha de cierre: "+esc(cierre.fecha):"")+"</div>":"";
   const puedeCerrar=r.est==="confirmada"&&r.f<=HOY&&!r.cierre;
-  return "<div class=\""+card+"\"><div class=\"flex items-start justify-between gap-2\"><div><div class=\"text-sm font-semibold capitalize\">"+esc(fLarga(r.f))+"</div><div class=\"text-xs text-slate-500 dark:text-slate-400\">Bloque "+esc(r.b)+" ("+esc(horaReserva(r))+"; "+esc(duracionReserva(r))+") \u00b7 "+esc(r.curso)+" \u00b7 "+esc(r.pcs)+" PCs</div></div>"+badge(r.est)+"</div>"+
-   (r.esp?"<div class=\"mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-900/30 dark:text-amber-100\">\u26a1 <b>Solicitud de excepci\u00f3n:</b> "+esc(r.just)+"</div>":"")+ 
-   (r.syncState==="queued"?"<p role=\"status\" class=\"mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-900 dark:bg-amber-900/30 dark:text-amber-100\">Guardada en este dispositivo; se enviar\u00e1 al servidor cuando vuelva la conexi\u00f3n. Todav\u00eda no est\u00e1 confirmada.</p>":"")+ 
+  return "<div class=\""+card+"\"><div class=\"flex items-start justify-between gap-2\"><div><div class=\"text-sm font-semibold capitalize\">"+esc(fLarga(r.f))+"</div><div class=\"text-xs text-slate-500 dark:text-slate-400\">Bloque "+esc(r.b)+" ("+esc(horaReserva(r))+"; "+esc(duracionReserva(r))+") · "+esc(r.curso)+" · "+esc(r.pcs)+" PCs</div></div>"+badge(r.est)+"</div>"+
+   (r.esp?"<div class=\"mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-900/30 dark:text-amber-100\">⚡ <b>Solicitud de excepción:</b> "+esc(r.just)+"</div>":"")+ 
+   (r.syncState==="queued"?"<p role=\"status\" class=\"mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-900 dark:bg-amber-900/30 dark:text-amber-100\">Guardada en este dispositivo; se enviará al servidor cuando vuelva la conexión. Todavía no está confirmada.</p>":"")+ 
    (r.syncState==="error"?"<p role=\"alert\" class=\"mt-2 rounded-lg bg-rose-50 p-2 text-sm text-rose-800 dark:bg-rose-900/30 dark:text-rose-100\">"+esc(r.respuesta||"No se pudo enviar al servidor.")+"</p>":"")+ 
    (r.respuesta?"<p class=\"mt-2 rounded-lg bg-slate-50 p-2 text-sm text-slate-700 dark:bg-slate-700 dark:text-slate-100\"><b>Respuesta del encargado:</b> "+esc(r.respuesta)+"</p>":"")+usoHtml+marca+"<button data-repeat=\""+esc(r.id)+"\" class=\"mt-3 w-full rounded-xl border border-indigo-600 py-2.5 font-semibold text-indigo-700 dark:text-indigo-300\">Repetir reserva</button>"+
-   (puedeCerrar?"<button data-cierre=\""+r.id+"\" class=\"mt-3 w-full rounded-xl bg-indigo-600 py-3 text-base font-semibold text-white\">\u{1F4DD} Registrar cierre en este tel\u00e9fono</button>":"")+datosCierre+"</div>"
+   (puedeCerrar?"<button data-cierre=\""+r.id+"\" class=\"mt-3 w-full rounded-xl bg-indigo-600 py-3 text-base font-semibold text-white\">📝 Registrar cierre en este teléfono</button>":"")+datosCierre+"</div>"
  };
  const hayErroresUso=usageQueue.some(item=>item.status==="error"),hayErroresCierre=closureQueue.some(item=>item.status==="error");
- return "<div class=\""+card+" mb-4 space-y-2 text-sm\"><b>Estado de tus solicitudes</b> \u00b7 Enlaces 2026-12-16<p>Las solicitudes guardadas sin conexi\u00f3n aparecen como \u00abPendiente\u00bb y se enviar\u00e1n al servidor cuando vuelva la conexi\u00f3n. Solo estar\u00e1n registradas cuando tengan un ID del servidor; la aprobaci\u00f3n depende del Encargado.</p><p>En una reserva aprobada de hoy puedes marcar entrada y salida a cualquier hora. Si no hay conexi\u00f3n, cada marca queda guardada aqu\u00ed y se sincroniza despu\u00e9s.</p>"+
-  "<button id=\"refreshMine\" class=\"w-full rounded-xl bg-indigo-600 py-2.5 font-semibold text-white\" "+(mineLoading?"disabled":"")+">"+(mineLoading?"Actualizando\u2026":"\u21bb Actualizar reservas")+"</button>"+
+ return "<div class=\""+card+" mb-4 space-y-2 text-sm\"><b>Estado de tus solicitudes</b> · Enlaces 2026-12-16<p>Las solicitudes guardadas sin conexión aparecen como «Pendiente» y se enviarán al servidor cuando vuelva la conexión. Solo estarán registradas cuando tengan un ID del servidor; la aprobación depende del Encargado.</p><p>En una reserva aprobada de hoy puedes marcar entrada y salida a cualquier hora. Si no hay conexión, cada marca queda guardada aquí y se sincroniza después.</p>"+
+  "<button id=\"refreshMine\" class=\"w-full rounded-xl bg-indigo-600 py-2.5 font-semibold text-white\" "+(mineLoading?"disabled":"")+">"+(mineLoading?"Actualizando…":"↻ Actualizar reservas")+"</button>"+
   (mis.length?"<label for=\"usage-report-month\" class=\"mt-2 block text-sm font-medium\">Mes del informe</label><input id=\"usage-report-month\" type=\"month\" value=\""+esc(mesInformeUsos)+"\" class=\"w-full rounded-xl border border-slate-300 p-2 dark:bg-slate-800\"><button id=\"exportUsagePdf\" type=\"button\" class=\"mt-2 w-full rounded-xl border border-indigo-600 py-2.5 font-semibold text-indigo-700 dark:text-indigo-300\">Descargar registro PDF</button><button id=\"exportUsageCsv\" type=\"button\" class=\"mt-2 w-full rounded-xl border border-slate-400 py-2.5 font-semibold text-slate-700 dark:text-slate-200\">Descargar registro CSV</button>":"")+ 
-  (usageQueue.length?"<p role=\"status\" class=\"text-sm text-amber-700 dark:text-amber-200\">"+usageQueue.length+" marca(s) guardada(s) en este dispositivo; se enviar\u00e1n al reconectar.</p>":"")+ 
+  (usageQueue.length?"<p role=\"status\" class=\"text-sm text-amber-700 dark:text-amber-200\">"+usageQueue.length+" marca(s) guardada(s) en este dispositivo; se enviarán al reconectar.</p>":"")+ 
   (usageQueueError?"<p role=\"alert\" class=\"text-sm text-rose-700 dark:text-rose-300\">"+esc(usageQueueError)+"</p>":"")+ 
-  (hayErroresUso?"<button id=\"retryUsage\" class=\"w-full rounded-xl border border-rose-500 py-2.5 font-semibold text-rose-700 dark:text-rose-300\" "+(syncingUsages?"disabled":"")+">"+(syncingUsages?"Sincronizando\u2026":"Reintentar registros de uso")+"</button>":"")+ 
-  (closureQueue.length?"<p role=\"status\" class=\"text-sm text-amber-700 dark:text-amber-200\">"+closureQueue.length+" cierre(s) pendiente(s) de sincronizaci\u00f3n.</p>":"")+
+  (hayErroresUso?"<button id=\"retryUsage\" class=\"w-full rounded-xl border border-rose-500 py-2.5 font-semibold text-rose-700 dark:text-rose-300\" "+(syncingUsages?"disabled":"")+">"+(syncingUsages?"Sincronizando…":"Reintentar registros de uso")+"</button>":"")+ 
+  (closureQueue.length?"<p role=\"status\" class=\"text-sm text-amber-700 dark:text-amber-200\">"+closureQueue.length+" cierre(s) pendiente(s) de sincronización.</p>":"")+
   (closureQueueError?"<p role=\"alert\" class=\"text-sm text-rose-700 dark:text-rose-300\">"+esc(closureQueueError)+"</p>":"")+
-  (hayErroresCierre?"<button id=\"retryClosures\" class=\"w-full rounded-xl border border-rose-500 py-2.5 font-semibold text-rose-700 dark:text-rose-300\" "+(syncingClosures?"disabled":"")+">"+(syncingClosures?"Sincronizando\u2026":"Reintentar cierres")+"</button>":"")+
-  (mineError?"<p role=\"alert\" class=\"text-rose-700 dark:text-rose-300\">"+esc(mineError)+"</p>":"")+"</div><h2 class=\"mb-2 text-lg font-semibold\">Pr\u00f3ximas</h2><div class=\"mb-5 space-y-2\">"+
-  (prox.length?prox.map(card1).join(""):mineLoading?"<p role=\"status\" class=\"py-4 text-center text-base\">Cargando tus reservas\u2026</p>":"<p class=\"py-4 text-center text-base text-slate-600 dark:text-slate-300\">A\u00fan no tienes reservas pr\u00f3ximas.</p>")+"</div><h2 class=\"mb-2 text-lg font-semibold\">Historial</h2><div class=\"space-y-2\">"+
-  (mis.filter(r=>!prox.includes(r)).map(card1).join("")||"<p class=\"text-base text-slate-600 dark:text-slate-300\">A\u00fan no hay historial.</p>")+"</div>"
+  (hayErroresCierre?"<button id=\"retryClosures\" class=\"w-full rounded-xl border border-rose-500 py-2.5 font-semibold text-rose-700 dark:text-rose-300\" "+(syncingClosures?"disabled":"")+">"+(syncingClosures?"Sincronizando…":"Reintentar cierres")+"</button>":"")+
+  (mineError?"<p role=\"alert\" class=\"text-rose-700 dark:text-rose-300\">"+esc(mineError)+"</p>":"")+"</div><h2 class=\"mb-2 text-lg font-semibold\">Próximas</h2><div class=\"mb-5 space-y-2\">"+
+  (prox.length?prox.map(card1).join(""):mineLoading?"<p role=\"status\" class=\"py-4 text-center text-base\">Cargando tus reservas…</p>":"<p class=\"py-4 text-center text-base text-slate-600 dark:text-slate-300\">Aún no tienes reservas próximas.</p>")+"</div><h2 class=\"mb-2 text-lg font-semibold\">Historial</h2><div class=\"space-y-2\">"+
+  (mis.filter(r=>!prox.includes(r)).map(card1).join("")||"<p class=\"text-base text-slate-600 dark:text-slate-300\">Aún no hay historial.</p>")+"</div>"
 }
+
 
 function vAdmin(){
  const cards=adminReservations.map(r=>`<article class="${card} space-y-2">
   <div class="flex items-start justify-between gap-2"><div><h3 class="font-semibold">${esc(r.nombre)}</h3></div>${badge("pendiente")}</div>
-  <p class="text-sm capitalize">${esc(fLarga(r.f))} \u00b7 Bloque ${r.b} (${esc(horaReserva(r))}; ${esc(duracionReserva(r))})</p>
-  <p class="text-sm">${esc(r.curso)} \u00b7 ${esc(r.asig)} \u00b7 ${r.pcs} computadores</p>
+  <p class="text-sm capitalize">${esc(fLarga(r.f))} · Bloque ${r.b} (${esc(horaReserva(r))}; ${esc(duracionReserva(r))})</p>
+  <p class="text-sm">${esc(r.curso)} · ${esc(r.asig)} · ${r.pcs} computadores</p>
   ${r.esp?`<p class="rounded-lg bg-amber-50 p-2 text-sm text-amber-900 dark:bg-amber-900/30 dark:text-amber-100"><b>Solicitud especial:</b> ${esc(r.just)}</p>`:""}
   <label for="motivo-${esc(r.id)}" class="block text-sm font-medium">Motivo de rechazo (obligatorio al rechazar)</label>
-  <textarea id="motivo-${esc(r.id)}" data-motivo="${esc(r.id)}" rows="2" maxlength="500" class="${inp}" placeholder="Explica brevemente la decisi\u00f3n"></textarea>
+  <textarea id="motivo-${esc(r.id)}" data-motivo="${esc(r.id)}" rows="2" maxlength="500" class="${inp}" placeholder="Explica brevemente la decisión"></textarea>
   <div class="grid grid-cols-2 gap-2"><button data-adminestado="APROBADA" data-adminid="${esc(r.id)}" class="rounded-xl bg-emerald-600 py-2.5 font-semibold text-white">Aceptar</button><button data-adminestado="RECHAZADA" data-adminid="${esc(r.id)}" class="rounded-xl bg-rose-600 py-2.5 font-semibold text-white">Rechazar</button></div>
  </article>`).join("");
- return`<h2 class="mb-1 text-lg font-semibold">Solicitudes de reserva</h2><p class="mb-3 text-sm text-slate-600 dark:text-slate-300">Solo la cuenta encargada puede ver y cambiar estas solicitudes. Cada profesor podr\u00e1 revisar el resultado en \u00abMis reservas\u00bb.</p>
- <div class="${card} mb-3 space-y-2"><button id="refreshAdmin" class="w-full rounded-xl bg-indigo-600 py-2.5 font-semibold text-white" ${adminLoading?"disabled":""}>${adminLoading?"Actualizando\u2026":"\u21bb Actualizar solicitudes"}</button>${adminError?`<p role="alert" class="text-sm text-rose-700 dark:text-rose-300">${esc(adminError)}</p>`:""}</div>
- <div class="space-y-3">${cards||(adminLoading?`<p role="status" class="py-4 text-center">Cargando solicitudes\u2026</p>`:`<p class="py-4 text-center text-slate-600 dark:text-slate-300">No hay solicitudes pendientes.</p>`)}</div>`;
+ return`<h2 class="mb-1 text-lg font-semibold">Solicitudes de reserva</h2><p class="mb-3 text-sm text-slate-600 dark:text-slate-300">Solo la cuenta encargada puede ver y cambiar estas solicitudes. Cada profesor podrá revisar el resultado en «Mis reservas».</p>
+ <div class="${card} mb-3 space-y-2"><button id="refreshAdmin" class="w-full rounded-xl bg-indigo-600 py-2.5 font-semibold text-white" ${adminLoading?"disabled":""}>${adminLoading?"Actualizando…":"↻ Actualizar solicitudes"}</button>${adminError?`<p role="alert" class="text-sm text-rose-700 dark:text-rose-300">${esc(adminError)}</p>`:""}</div>
+ <div class="space-y-3">${cards||(adminLoading?`<p role="status" class="py-4 text-center">Cargando solicitudes…</p>`:`<p class="py-4 text-center text-slate-600 dark:text-slate-300">No hay solicitudes pendientes.</p>`)}</div>`;
 }
 
-/* \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 REPORTE DE FALLAS \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 */
+
+/* ═════════ REPORTE DE FALLAS ═════════ */
 function bloqueFalla(p,index=null){
  const suffix=index===null?"":String(index),row=index===null?fm:(fm.incidencias||[])[index]||{};
  const tipoData=index===null?"":`data-fidx="${index}"`;
- return`<div class="space-y-3"><div class="flex gap-2"><input id="${p}pc${suffix}" aria-label="N\u00famero del computador, del 1 al 40" type="number" min="1" max="40" inputmode="numeric" placeholder="N\u00b0 PC" value="${esc(row[p+"pc"]||row.pc||"")}" class="${inp} !w-24"><div class="flex flex-1 flex-wrap content-start gap-1.5">${TIPOS.map(t=>`<button type="button" data-tp="${t}" aria-pressed="${row.tipo===t}" ${tipoData} class="${chip}${row.tipo===t?ON:""}">${t}</button>`).join("")}</div></div>
- <textarea id="${p}det${suffix}" aria-label="Describe la falla" rows="2" placeholder="Describe el problema, por ejemplo: PC 04 con teclado da\u00f1ado" class="${inp}">${esc(row[p+"det"]||row.detalle||"")}</textarea></div>`;
+ return`<div class="space-y-3"><div class="flex gap-2"><input id="${p}pc${suffix}" aria-label="Número del computador, del 1 al 40" type="number" min="1" max="40" inputmode="numeric" placeholder="N° PC" value="${esc(row[p+"pc"]||row.pc||"")}" class="${inp} !w-24"><div class="flex flex-1 flex-wrap content-start gap-1.5">${TIPOS.map(t=>`<button type="button" data-tp="${t}" aria-pressed="${row.tipo===t}" ${tipoData} class="${chip}${row.tipo===t?ON:""}">${t}</button>`).join("")}</div></div>
+ <textarea id="${p}det${suffix}" aria-label="Describe la falla" rows="2" placeholder="Describe el problema, por ejemplo: PC 04 con teclado dañado" class="${inp}">${esc(row[p+"det"]||row.detalle||"")}</textarea></div>`;
 }
 function vFallas(){
  const incidencias=fm.incidencias||[{}];
- return`<h2 class="mb-1 text-lg font-semibold">Reportar una falla u observaci\u00f3n</h2><p class="mb-3 text-base text-slate-600 dark:text-slate-300">Avisa al Encargado de Enlaces sobre cualquier equipo con problemas. Indica el n\u00famero del computador y explica el problema con tus palabras; no necesitas usar t\u00e9rminos t\u00e9cnicos.</p>
+ return`<h2 class="mb-1 text-lg font-semibold">Reportar una falla u observación</h2><p class="mb-3 text-base text-slate-600 dark:text-slate-300">Avisa al Encargado de Enlaces sobre cualquier equipo con problemas. Indica el número del computador y explica el problema con tus palabras; no necesitas usar términos técnicos.</p>
  <div class="${card} space-y-3">${incidencias.map((_,i)=>`<div class="rounded-xl border border-slate-200 p-3 dark:border-slate-700"><div class="mb-2 flex items-center justify-between"><b class="text-sm">Incidencia ${i+1}</b>${incidencias.length>1?`<button type="button" data-delinc="${i}" class="text-sm text-rose-600">Quitar</button>`:""}</div>${bloqueFalla("ff",i)}</div>`).join("")}
- ${incidencias.length<10?`<button type="button" data-addinc class="w-full rounded-xl border border-dashed border-slate-400 py-2 text-sm">\uff0b Agregar otra incidencia (${incidencias.length}/10)</button>`:"<p class='text-xs text-slate-500'>M\u00e1ximo de 10 incidencias por solicitud.</p>"}
- <textarea id="obsF" aria-label="Observaci\u00f3n general, opcional" rows="2" placeholder="Observaci\u00f3n general (opcional)" class="${inp}">${esc(fm.obsF||"")}</textarea>
+ ${incidencias.length<10?`<button type="button" data-addinc class="w-full rounded-xl border border-dashed border-slate-400 py-2 text-sm">＋ Agregar otra incidencia (${incidencias.length}/10)</button>`:"<p class='text-xs text-slate-500'>Máximo de 10 incidencias por solicitud.</p>"}
+ <textarea id="obsF" aria-label="Observación general, opcional" rows="2" placeholder="Observación general (opcional)" class="${inp}">${esc(fm.obsF||"")}</textarea>
  <div id="ferr" role="alert" class="min-h-[1.25rem] text-sm text-rose-600"></div>
  <button id="sendF" class="w-full rounded-xl bg-rose-600 py-3 text-sm font-semibold text-white">Enviar reporte</button></div>`;
 }
@@ -1092,38 +1107,40 @@ function leerFalla(p,index=null){
  return{equipo_numero:pc,tipo:row.tipo||"Otro",detalle:det};
 }
 
-/* \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 HOJAS (reserva, cierre, confirmaci\u00f3n) \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 */
+
+/* ═════════ HOJAS (reserva, cierre, confirmación) ═════════ */
 let focoAnterior=null,cierreSheetTimer=null;
 function abrirSheet(){const sheet=$("#sh");if(cierreSheetTimer)clearTimeout(cierreSheetTimer);if($("#ov").classList.contains("hidden"))focoAnterior=document.activeElement;$("#ov").classList.remove("hidden");sheet.hidden=false;sheet.inert=false;sheet.setAttribute("aria-hidden","false");requestAnimationFrame(()=>{if(!sheet.hidden)sheet.style.transform="translateY(0)"});sheet.focus()}
 function cerrar(){const sheet=$("#sh");sheet.style.transform="translateY(100%)";sheet.inert=true;sheet.setAttribute("aria-hidden","true");$("#ov").classList.add("hidden");const destino=focoAnterior&&focoAnterior.isConnected?focoAnterior:$("#app");if(destino)destino.focus();focoAnterior=null;cierreSheetTimer=setTimeout(()=>{if(sheet.getAttribute("aria-hidden")==="true")sheet.hidden=true},260)}
 const grip=`<div class="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-300 dark:bg-slate-600"></div>`;
 
+
 function sheetRes(){
  const ds=semDias(fm.sem);
- const sel=ds.map(d=>{const dis=d.f<HOY||!esHabil(d.f);return`<button data-fd="${d.f}" ${dis?"disabled":""} class="min-w-[3.2rem] flex-1 rounded-xl py-2 text-sm ${d.f===fm.f?"bg-indigo-600 text-white":"bg-slate-100 dark:bg-slate-800"} ${dis?"opacity-40":""}">${d.n}<br><b>${d.num}</b>${!dis&&d.f<MIN?`<div class="text-[10px] leading-none">\u26a1</div>`:""}</button>`}).join("");
+ const sel=ds.map(d=>{const dis=d.f<HOY||!esHabil(d.f);return`<button data-fd="${d.f}" ${dis?"disabled":""} class="min-w-[3.2rem] flex-1 rounded-xl py-2 text-sm ${d.f===fm.f?"bg-indigo-600 text-white":"bg-slate-100 dark:bg-slate-800"} ${dis?"opacity-40":""}">${d.n}<br><b>${d.num}</b>${!dis&&d.f<MIN?`<div class="text-[10px] leading-none">⚡</div>`:""}</button>`}).join("");
  const disponibilidadLista=enRangoDisponibilidad(fm.f);
- const bl=BL.map((b,i)=>{const noCabe=!bloquePermiteReserva(i+1),bad=ocupado(fm.f,i+1)||bloquePasado(fm.f,i)||noCabe;return`<button data-fb="${i+1}" ${bad?"disabled":""} aria-label="Bloque ${i+1}, ${b[0]} a ${b[1]}${noCabe?", no permite reservar 2 horas antes del cierre":""}${!disponibilidadLista?", disponibilidad por confirmar":""}" class="rounded-xl py-2 text-xs ${fm.b===i+1?"bg-indigo-600 text-white":"bg-slate-100 dark:bg-slate-800"} ${bad?"line-through opacity-40":""}"><b class="text-sm">B${i+1}</b><br>${b[0]}\u2013${b[1]}${noCabe?`<br><span class="text-[10px]">No caben 2 h</span>`:""}</button>`}).join("");
+ const bl=BL.map((b,i)=>{const noCabe=!bloquePermiteReserva(i+1),bad=ocupado(fm.f,i+1)||bloquePasado(fm.f,i)||noCabe;return`<button data-fb="${i+1}" ${bad?"disabled":""} aria-label="Bloque ${i+1}, ${b[0]} a ${b[1]}${noCabe?", no permite reservar 2 horas antes del cierre":""}${!disponibilidadLista?", disponibilidad por confirmar":""}" class="rounded-xl py-2 text-xs ${fm.b===i+1?"bg-indigo-600 text-white":"bg-slate-100 dark:bg-slate-800"} ${bad?"line-through opacity-40":""}"><b class="text-sm">B${i+1}</b><br>${b[0]}–${b[1]}${noCabe?`<br><span class="text-[10px]">No caben 2 h</span>`:""}</button>`}).join("");
  const fueraPlazo=fm.f<MIN;
  $("#sh").innerHTML=`${grip}
- <div class="mb-3 flex items-center justify-between"><h2 class="text-lg font-semibold">Nueva reserva</h2><button data-x aria-label="Cerrar" class="text-2xl leading-none text-slate-500">\u00d7</button></div>
+ <div class="mb-3 flex items-center justify-between"><h2 class="text-lg font-semibold">Nueva reserva</h2><button data-x aria-label="Cerrar" class="text-2xl leading-none text-slate-500">×</button></div>
  <div class="mb-3">${avisoPlazo()}</div>
- ${fm.repetida?`<p role="status" class="mb-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-100">Datos de una reserva anterior precargados. Revisa la fecha y env\u00eda la nueva solicitud manualmente; todav\u00eda no se ha enviado.</p>`:""}
- <p class="mb-3 rounded-xl bg-indigo-50 p-3 text-base text-indigo-900 dark:bg-indigo-900/30 dark:text-indigo-100">Elige un d\u00eda y un inicio libre seg\u00fan los horarios del Excel. Cada reserva cubre 2 horas desde ese inicio; no se puede comenzar si la reserva termina despu\u00e9s del cierre de las 15:25.</p>
- <div class="mb-1 flex items-center justify-between text-xs font-medium text-slate-500"><span>D\u00eda</span><span class="flex items-center gap-1"><button data-fsem="-1" aria-label="Semana anterior" class="h-8 w-8 rounded-full bg-slate-100 text-lg dark:bg-slate-800">\u2039</button><span>${fCorta(ds[0].f)} \u2013 ${fCorta(ds[4].f)}</span><button data-fsem="1" aria-label="Semana siguiente" class="h-8 w-8 rounded-full bg-slate-100 text-lg dark:bg-slate-800">\u203a</button></span></div>
+ ${fm.repetida?`<p role="status" class="mb-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-100">Datos de una reserva anterior precargados. Revisa la fecha y envía la nueva solicitud manualmente; todavía no se ha enviado.</p>`:""}
+ <p class="mb-3 rounded-xl bg-indigo-50 p-3 text-base text-indigo-900 dark:bg-indigo-900/30 dark:text-indigo-100">Elige un día y un inicio libre según los horarios del Excel. Cada reserva cubre 2 horas desde ese inicio; no se puede comenzar si la reserva termina después del cierre de las 15:25.</p>
+ <div class="mb-1 flex items-center justify-between text-xs font-medium text-slate-500"><span>Día</span><span class="flex items-center gap-1"><button data-fsem="-1" aria-label="Semana anterior" class="h-8 w-8 rounded-full bg-slate-100 text-lg dark:bg-slate-800">‹</button><span>${fCorta(ds[0].f)} – ${fCorta(ds[4].f)}</span><button data-fsem="1" aria-label="Semana siguiente" class="h-8 w-8 rounded-full bg-slate-100 text-lg dark:bg-slate-800">›</button></span></div>
  <div class="mb-1 flex gap-1.5">${sel}</div>
- <div class="mb-3 text-[11px] text-slate-500">\u26a1 = dentro del plazo reglamentario de ${PLAZO} d\u00edas h\u00e1biles; una solicitud especial no garantiza autorizaci\u00f3n.</div>
- ${fueraPlazo&&!fm.esp?`<div class="mb-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-900/30 dark:text-rose-100">Esta fecha no cumple los ${PLAZO} d\u00edas h\u00e1biles. Elige desde el <b class="capitalize">${fLarga(MIN)}</b>. Si necesitas solicitar una excepci\u00f3n, consulta al Encargado; marcar un caso especial en la app no confirma la reserva.<button data-espon class="mt-2 block w-full rounded-lg bg-rose-600 py-2 text-sm font-semibold text-white">\u26a1 Solicitar evaluaci\u00f3n especial</button></div>`:""}
- ${!disponibilidadLista?`<div role="status" class="mb-2 rounded-xl ${availabilityError?"bg-rose-50 text-rose-800 dark:bg-rose-900/30 dark:text-rose-100":"bg-indigo-50 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-100"} p-2 text-xs">${availabilityError?`${esc(availabilityError)} <button id="retryAvailability" class="font-semibold underline">Reintentar</button><div class="mt-1">Puedes guardar la solicitud; el servidor revisar\u00e1 el horario al reconectar.</div>`:availabilityLoading?"Consultando disponibilidad; puedes guardar la solicitud mientras tanto.":""}</div>`:""}
- <div class="mb-1 text-xs font-medium text-slate-500">Inicio de la reserva (duraci\u00f3n: 2 horas)</div><div class="mb-3 grid grid-cols-4 gap-1.5">${bl}</div>
- <div class="mb-3 grid grid-cols-2 gap-3"><div><div class="mb-1 text-xs font-medium text-slate-500">Computadores (m\u00e1ximo 40 por reserva)</div><div class="flex items-center justify-between rounded-xl bg-slate-100 px-2 py-1.5 dark:bg-slate-800"><button data-pc="-1" aria-label="Quitar un computador" class="h-10 w-10 text-2xl">\u2212</button><b class="text-lg">${fm.pcs}</b><button data-pc="1" aria-label="Agregar un computador" class="h-10 w-10 text-2xl">\uff0b</button></div></div>
- <div><div class="mb-1 text-xs font-medium text-slate-500">Curso</div> <input id="curso" aria-label="Curso" type="text" placeholder="Ejemplo: 5\u00b0B" value="${esc(fm.curso||"")}" class="${inp} !h-[3.25rem]"></div></div>
- <input id="asig" aria-label="Asignatura" type="text" placeholder="Ejemplo: Tecnolog\u00eda" value="${esc(fm.asig||"")}" class="${inp} mb-3">
- <textarea id="obs" aria-label="Observaci\u00f3n para el Encargado, opcional" rows="2" placeholder="Observaci\u00f3n para el Encargado (opcional)" class="${inp} mb-3">${esc(fm.obs||"")}</textarea>
- <label class="mb-2 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-900 dark:border-amber-600 dark:bg-amber-900/20 dark:text-amber-100"><input id="chE" type="checkbox" ${fm.esp?"checked":""} class="h-5 w-5"> \u26a1 Solicitar evaluaci\u00f3n especial</label>
+ <div class="mb-3 text-[11px] text-slate-500">⚡ = dentro del plazo reglamentario de ${PLAZO} días hábiles; una solicitud especial no garantiza autorización.</div>
+ ${fueraPlazo&&!fm.esp?`<div class="mb-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-900/30 dark:text-rose-100">Esta fecha no cumple los ${PLAZO} días hábiles. Elige desde el <b class="capitalize">${fLarga(MIN)}</b>. Si necesitas solicitar una excepción, consulta al Encargado; marcar un caso especial en la app no confirma la reserva.<button data-espon class="mt-2 block w-full rounded-lg bg-rose-600 py-2 text-sm font-semibold text-white">⚡ Solicitar evaluación especial</button></div>`:""}
+ ${!disponibilidadLista?`<div role="status" class="mb-2 rounded-xl ${availabilityError?"bg-rose-50 text-rose-800 dark:bg-rose-900/30 dark:text-rose-100":"bg-indigo-50 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-100"} p-2 text-xs">${availabilityError?`${esc(availabilityError)} <button id="retryAvailability" class="font-semibold underline">Reintentar</button><div class="mt-1">Puedes guardar la solicitud; el servidor revisará el horario al reconectar.</div>`:availabilityLoading?"Consultando disponibilidad; puedes guardar la solicitud mientras tanto.":""}</div>`:""}
+ <div class="mb-1 text-xs font-medium text-slate-500">Inicio de la reserva (duración: 2 horas)</div><div class="mb-3 grid grid-cols-4 gap-1.5">${bl}</div>
+ <div class="mb-3 grid grid-cols-2 gap-3"><div><div class="mb-1 text-xs font-medium text-slate-500">Computadores (máximo 40 por reserva)</div><div class="flex items-center justify-between rounded-xl bg-slate-100 px-2 py-1.5 dark:bg-slate-800"><button data-pc="-1" aria-label="Quitar un computador" class="h-10 w-10 text-2xl">−</button><b class="text-lg">${fm.pcs}</b><button data-pc="1" aria-label="Agregar un computador" class="h-10 w-10 text-2xl">＋</button></div></div>
+ <div><div class="mb-1 text-xs font-medium text-slate-500">Curso</div> <input id="curso" aria-label="Curso" type="text" placeholder="Ejemplo: 5°B" value="${esc(fm.curso||"")}" class="${inp} !h-[3.25rem]"></div></div>
+ <input id="asig" aria-label="Asignatura" type="text" placeholder="Ejemplo: Tecnología" value="${esc(fm.asig||"")}" class="${inp} mb-3">
+ <textarea id="obs" aria-label="Observación para el Encargado, opcional" rows="2" placeholder="Observación para el Encargado (opcional)" class="${inp} mb-3">${esc(fm.obs||"")}</textarea>
+ <label class="mb-2 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-900 dark:border-amber-600 dark:bg-amber-900/20 dark:text-amber-100"><input id="chE" type="checkbox" ${fm.esp?"checked":""} class="h-5 w-5"> ⚡ Solicitar evaluación especial</label>
  ${fm.esp?`<div class="mb-3 space-y-2 rounded-xl border-2 border-amber-400 p-3">
   <div class="text-sm font-semibold">Justifica el motivo (obligatorio)</div>
-  <textarea id="just" aria-label="Motivo de la solicitud especial" rows="3" placeholder="Explica por qu\u00e9 solicitas una excepci\u00f3n" class="${inp}">${esc(fm.just||"")}</textarea>
-  <div class="text-xs text-amber-900 dark:text-amber-100">\u26a0\ufe0f Esta opci\u00f3n no est\u00e1 prevista como excepci\u00f3n en el reglamento y no autoriza la reserva. Solicita evaluaci\u00f3n al Encargado; cualquier uso requiere su confirmaci\u00f3n.</div></div>`:""}
+  <textarea id="just" aria-label="Motivo de la solicitud especial" rows="3" placeholder="Explica por qué solicitas una excepción" class="${inp}">${esc(fm.just||"")}</textarea>
+  <div class="text-xs text-amber-900 dark:text-amber-100">⚠️ Esta opción no está prevista como excepción en el reglamento y no autoriza la reserva. Solicita evaluación al Encargado; cualquier uso requiere su confirmación.</div></div>`:""}
  <label class="mb-2 flex items-center gap-2 text-sm"><input id="chF" type="checkbox" ${fm.falla?"checked":""} class="h-5 w-5"> Reportar una falla de equipo ahora</label>
  ${fm.falla?`<div class="${card} mb-2">${bloqueFalla("rf")}</div>`:""}
  <div id="err" role="alert" class="my-2 min-h-[1.25rem] text-sm text-rose-600"></div>
@@ -1140,24 +1157,26 @@ function abrirRes(b,repeticion=null){
 }
 function guardaCampos(){["curso","asig","obs","just","rfpc","rfdet"].forEach(k=>{const e=$("#"+k);if(e)fm[k]=e.value})}
 
+
 function sheetCierre(){
  $("#sh").innerHTML=`${grip}
- <div class="mb-1 flex items-center justify-between"><h2 class="text-lg font-semibold">Cierre de clase</h2><button data-x aria-label="Cerrar" class="text-2xl leading-none text-slate-500">\u00d7</button></div>
- <p class="mb-3 text-sm capitalize text-slate-500">${fLarga(fm.r.f)} \u00b7 Bloque ${fm.r.b} \u00b7 ${esc(fm.r.curso)}</p>
- <p class="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/30 dark:text-amber-100">Este cierre se guarda solo en este tel\u00e9fono; no se env\u00eda al Encargado. Para informar una falla, usa la secci\u00f3n <b>Reportar</b>.</p>
- <div class="mb-1 text-xs font-medium text-slate-500">\u00bfC\u00f3mo qued\u00f3 la sala?</div>
- <div class="mb-3 flex gap-2"><button data-ord="true" aria-pressed="${fm.ord===true}" class="${chip} flex-1 !py-2.5 !text-sm${fm.ord===true?ON:""}">\u2728 Ordenada y limpia</button><button data-ord="false" aria-pressed="${fm.ord===false}" class="${chip} flex-1 !py-2.5 !text-sm${fm.ord===false?ON:""}">\u{1F9F9} Necesita aseo/orden</button></div>
+ <div class="mb-1 flex items-center justify-between"><h2 class="text-lg font-semibold">Cierre de clase</h2><button data-x aria-label="Cerrar" class="text-2xl leading-none text-slate-500">×</button></div>
+ <p class="mb-3 text-sm capitalize text-slate-500">${fLarga(fm.r.f)} · Bloque ${fm.r.b} · ${esc(fm.r.curso)}</p>
+ <p class="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/30 dark:text-amber-100">Este cierre se guarda solo en este teléfono; no se envía al Encargado. Para informar una falla, usa la sección <b>Reportar</b>.</p>
+ <div class="mb-1 text-xs font-medium text-slate-500">¿Cómo quedó la sala?</div>
+ <div class="mb-3 flex gap-2"><button data-ord="true" aria-pressed="${fm.ord===true}" class="${chip} flex-1 !py-2.5 !text-sm${fm.ord===true?ON:""}">✨ Ordenada y limpia</button><button data-ord="false" aria-pressed="${fm.ord===false}" class="${chip} flex-1 !py-2.5 !text-sm${fm.ord===false?ON:""}">🧹 Necesita aseo/orden</button></div>
  <textarea id="obs" aria-label="Observaciones de la clase, opcional" rows="2" placeholder="Observaciones de la clase (opcional)" class="${inp} mb-3">${esc(fm.obs||"")}</textarea>
  <div id="err" role="alert" class="my-2 min-h-[1.25rem] text-sm text-rose-600"></div>
- <button data-envc class="w-full rounded-2xl bg-indigo-600 py-3.5 text-base font-semibold text-white">Guardar cierre en este tel\u00e9fono</button>`;
+ <button data-envc class="w-full rounded-2xl bg-indigo-600 py-3.5 text-base font-semibold text-white">Guardar cierre en este teléfono</button>`;
 }
 function confirma(titulo,detalle,solicitudId=""){
- $("#sh").innerHTML=`${grip}<div class="mb-2 text-center text-4xl">\u2705</div><h2 class="mb-1 text-center text-lg font-semibold">${titulo}</h2>
+ $("#sh").innerHTML=`${grip}<div class="mb-2 text-center text-4xl">✅</div><h2 class="mb-1 text-center text-lg font-semibold">${titulo}</h2>
  <p class="mb-4 text-center text-sm text-slate-500 dark:text-slate-400">${detalle}</p>
  ${solicitudId?`<p class="mb-4 text-center text-xs text-slate-500 dark:text-slate-400">ID de solicitud: ${esc(solicitudId)}</p>`:""}
  <button data-x class="w-full rounded-2xl bg-indigo-600 py-3.5 text-base font-semibold text-white">Listo</button>`;
  abrirSheet();
 }
+
 
 async function cargarNovedades(){try{const d=await postJson({action:'novedades',perfil:'ENLACES'},15000);novedades=Array.isArray(d.novedades)?d.novedades:[]}catch(e){novedades=[]}}
 function claveSugerencias(){return 'se-sugerencias:'+encodeURIComponent(ME)}
@@ -1165,8 +1184,8 @@ function cargarSugerencias(){try{sugerenciasPendientes=JSON.parse(localStorage.g
 function guardarSugerencias(){try{localStorage.setItem(claveSugerencias(),JSON.stringify(sugerenciasPendientes));return true}catch(e){return false}}
 async function sincronizarSugerencias(){if(!navigator.onLine||!USER||!sugerenciasPendientes.length)return;for(const item of [...sugerenciasPendientes]){try{await postJson({action:'sugerencia',mensaje:item.mensaje,nombre:USER.nombre},15000);sugerenciasPendientes=sugerenciasPendientes.filter(x=>x.id!==item.id);guardarSugerencias()}catch(e){break}}render()}
 async function enviarSugerencia(){const input=$('#sugerenciaTexto'),mensaje=input&&input.value.trim();if(!mensaje||mensaje.length<3){toast('Escribe una sugerencia.');return}const item={id:crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random(),mensaje,fecha:new Date().toISOString()};if(navigator.onLine){try{await postJson({action:'sugerencia',mensaje,nombre:USER.nombre},15000);input.value='';toast('Sugerencia enviada.');await cargarNovedades();render();return}catch(e){if(!e.retryable){toast(e.message||'No se pudo enviar la sugerencia.');return}}}sugerenciasPendientes.push(item);guardarSugerencias();input.value='';toast('Sugerencia guardada offline.');render()}
-function vNovedades(){var html=novedades.length?novedades.map(function(n){return '<article class="'+card+' mb-3"><div class="text-xs text-slate-500">'+esc(n.fecha||'')+'</div><h3 class="font-semibold">'+esc(n.titulo||'Actualizaci\u00f3n')+'</h3><p class="mt-1 text-sm">'+esc(n.mensaje||'')+'</p></article>'}).join(''):'<p class="text-sm text-slate-500">Cargando novedades\u2026</p>';return '<h2 class="mb-3 text-lg font-semibold">Novedades y sugerencias</h2>'+html+'<section class="'+card+' mt-4"><h3 class="font-semibold">Enviar sugerencia</h3><p class="mt-1 text-sm text-slate-500">Escribe qu\u00e9 te gustar\u00eda agregar o mejorar.</p><textarea id="sugerenciaTexto" rows="4" maxlength="1000" class="mt-3 w-full rounded-xl border border-slate-300 p-3"></textarea><button id="sendSuggestion" type="button" class="mt-3 w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white">Enviar sugerencia</button>'+(sugerenciasPendientes.length?'<p class="mt-2 text-sm text-amber-700">'+sugerenciasPendientes.length+' sugerencia(s) pendiente(s).</p>':'')+'</section>'}
-/* \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 RENDER \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 */
+function vNovedades(){var html=novedades.length?novedades.map(function(n){return '<article class="'+card+' mb-3"><div class="text-xs text-slate-500">'+esc(n.fecha||'')+'</div><h3 class="font-semibold">'+esc(n.titulo||'Actualización')+'</h3><p class="mt-1 text-sm">'+esc(n.mensaje||'')+'</p></article>'}).join(''):'<p class="text-sm text-slate-500">Cargando novedades…</p>';return '<h2 class="mb-3 text-lg font-semibold">Novedades y sugerencias</h2>'+html+'<section class="'+card+' mt-4"><h3 class="font-semibold">Enviar sugerencia</h3><p class="mt-1 text-sm text-slate-500">Escribe qué te gustaría agregar o mejorar.</p><textarea id="sugerenciaTexto" rows="4" maxlength="1000" class="mt-3 w-full rounded-xl border border-slate-300 p-3"></textarea><button id="sendSuggestion" type="button" class="mt-3 w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white">Enviar sugerencia</button>'+(sugerenciasPendientes.length?'<p class="mt-2 text-sm text-amber-700">'+sugerenciasPendientes.length+' sugerencia(s) pendiente(s).</p>':'')+'</section>'}
+/* ═════════ RENDER ═════════ */
 function render(){
  if(!st.logged)return vLogin();
  if(st.tab==="admin"&&!esAdmin())st.tab="agenda";
@@ -1174,7 +1193,8 @@ function render(){
  renderNotifications();
 }
 
-/* \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 EVENTOS \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 */
+
+/* ═════════ EVENTOS ═════════ */
 document.addEventListener("click",async e=>{
  if(e.target.id==="ov")return cerrar();
  const t=e.target.closest("button");if(!t)return;const d=t.dataset,id=t.id;
@@ -1192,7 +1212,7 @@ document.addEventListener("click",async e=>{
  }
  else if(id==="retryUsage"){usageQueue.forEach(usage=>{if(usage.status==="error"){usage.status="queued";delete usage.lastError}});guardarColaUsos();usageQueueError="";await sincronizarUsos()}
  else if(id==="retryClosures"){closureQueue.forEach(cierre=>{if(cierre.status==="error"){cierre.status="queued";delete cierre.lastError}});guardarColaCierres();closureQueueError="";await sincronizarCierres()}
- else if("uso" in d){const reserva=RS().find(item=>String(item.backendId||"")===String(d.usoId||""));if(!reserva)toast("No se encontr\u00f3 la reserva para registrar el uso.");else await registrarUsoOffline(reserva,d.uso)}
+ else if("uso" in d){const reserva=RS().find(item=>String(item.backendId||"")===String(d.usoId||""));if(!reserva)toast("No se encontró la reserva para registrar el uso.");else await registrarUsoOffline(reserva,d.uso)}
  else if(id==="exportUsagePdf")generarPdfUsos()
  else if(id==="exportUsageCsv")generarCsvUsos()
  else if(id==="sendSuggestion")enviarSugerencia()
@@ -1210,9 +1230,9 @@ document.addEventListener("click",async e=>{
  else if(d.adminestado){if(!esAdmin())return;await cambiarEstadoReserva(d.adminid,d.adminestado)}
  else if(d.waitJoin){t.disabled=true;try{await unirseListaEspera(d.waitDate,Number(d.waitJoin))}catch(error){t.disabled=false;toast(error.message||"No se pudo entrar a la lista de espera.")}}
  else if(d.waitCancel){t.disabled=true;try{await salirListaEspera(d.waitCancel);toast("Saliste de la lista de espera.")}catch(error){t.disabled=false;toast(error.message||"No se pudo salir de la lista de espera.")}}
- else if(d.waitUse){const entry=waitlistEntries.find(item=>String(item.id)===String(d.waitUse)&&item.estado==="LIBERADO");if(!entry){await cargarListaEspera();render();toast("Actualiza la lista: ese aviso ya no est\u00e1 disponible.");return}try{await salirListaEspera(entry.id,true);st.tab="agenda";st.dia=entry.fecha;st.sem=semDe(entry.fecha);fm={};const carga=cargarDisponibilidad(entry.fecha);render();await carga;if(st.logged){render();abrirRes(Number(entry.b))}}catch(error){toast(error.message||"No se pudo abrir la solicitud para ese horario.")}}
+ else if(d.waitUse){const entry=waitlistEntries.find(item=>String(item.id)===String(d.waitUse)&&item.estado==="LIBERADO");if(!entry){await cargarListaEspera();render();toast("Actualiza la lista: ese aviso ya no está disponible.");return}try{await salirListaEspera(entry.id,true);st.tab="agenda";st.dia=entry.fecha;st.sem=semDe(entry.fecha);fm={};const carga=cargarDisponibilidad(entry.fecha);render();await carga;if(st.logged){render();abrirRes(Number(entry.b))}}catch(error){toast(error.message||"No se pudo abrir la solicitud para ese horario.")}}
  else if("refreshWaitlist" in d){waitlistError="";await cargarListaEspera();render()}
- else if(d.repeat){const reserva=RS().find(item=>String(item.id)===String(d.repeat));if(!reserva){toast("No se encontr\u00f3 esa reserva para repetir.");return}abrirRes(Number(reserva.b),reserva)}
+ else if(d.repeat){const reserva=RS().find(item=>String(item.id)===String(d.repeat));if(!reserva){toast("No se encontró esa reserva para repetir.");return}abrirRes(Number(reserva.b),reserva)}
  else if(d.dia){st.dia=d.dia;const request=ensureAvailability(st.dia);render();request.then(()=>{if(st.tab==="agenda")render()})}
  else if(d.sem){st.sem+=+d.sem;st.dia=add(lunes0,st.sem*7);if(st.sem===0&&esHabil(HOY))st.dia=HOY;const request=ensureAvailability(st.dia);render();request.then(()=>{if(st.tab==="agenda")render()})}
  else if(d.res)abrirRes(+d.res);
@@ -1237,27 +1257,27 @@ document.addEventListener("click",async e=>{
   if(!rows.length)return $("#ferr").textContent="Agrega al menos una incidencia.";
   for(let i=0;i<rows.length;i++){
    const f=leerFalla("ff",i);
-   if(!Number.isInteger(f.equipo_numero)||f.equipo_numero<1||f.equipo_numero>40)return $("#ferr").textContent=`El n\u00famero de equipo de la incidencia ${i+1} debe estar entre 1 y 40.`;
+   if(!Number.isInteger(f.equipo_numero)||f.equipo_numero<1||f.equipo_numero>40)return $("#ferr").textContent=`El número de equipo de la incidencia ${i+1} debe estar entre 1 y 40.`;
    if(!f.detalle)return $("#ferr").textContent=`Completa el detalle de la incidencia ${i+1}.`;
    incidencias.push(f);
   }
   const resultado=await enviarSolicitud("FALLA",{observacion:(fm.obsF||"").trim(),incidencias},t,$("#ferr"),"Enviar reporte");
   if(!resultado)return;
   lastRequestId=resultado.data?resultado.data.id:"";fm={};render();
-  confirma(resultado.queued?"Reporte guardado en este dispositivo":"Falla reportada",resultado.queued?"Se enviar\u00e1 al servidor cuando vuelva la conexi\u00f3n.":"Solicitud enviada correctamente.",lastRequestId);
+  confirma(resultado.queued?"Reporte guardado en este dispositivo":"Falla reportada",resultado.queued?"Se enviará al servidor cuando vuelva la conexión.":"Solicitud enviada correctamente.",lastRequestId);
  }
  else if("env" in d){
   guardaCampos();const err=$("#err"),curso=(fm.curso||"").trim(),asig=(fm.asig||"").trim();
-  if(!esHabil(fm.f))return err.textContent="Elige un d\u00eda h\u00e1bil.";
+  if(!esHabil(fm.f))return err.textContent="Elige un día hábil.";
   if(!fm.b)return err.textContent="Elige un bloque.";
   if(!bloquePermiteReserva(fm.b))return err.textContent="Ese inicio no permite completar 2 horas antes del cierre de la sala a las 15:25.";
   if(!Number.isInteger(fm.pcs)||fm.pcs<1||fm.pcs>40)return err.textContent="La cantidad de computadores debe estar entre 1 y 40.";
   if(!curso||!asig)return err.textContent="Completa curso y asignatura.";
-  if(ocupado(fm.f,fm.b)||bloquePasado(fm.f,fm.b-1))return err.textContent="Ese bloque ya no est\u00e1 disponible.";
-  if(fm.f<MIN&&!fm.esp)return err.textContent=`La fecha debe cumplir ${PLAZO} d\u00edas h\u00e1biles de anticipaci\u00f3n (desde el ${fLarga(MIN)}) o solicitar una excepci\u00f3n.`;
+  if(ocupado(fm.f,fm.b)||bloquePasado(fm.f,fm.b-1))return err.textContent="Ese bloque ya no está disponible.";
+  if(fm.f<MIN&&!fm.esp)return err.textContent=`La fecha debe cumplir ${PLAZO} días hábiles de anticipación (desde el ${fLarga(MIN)}) o solicitar una excepción.`;
   const just=(fm.just||"").trim();
-  if(fm.esp&&just.length<15)return err.textContent="Explica el motivo de la solicitud especial (m\u00ednimo 15 caracteres).";
-  const inc=[];if(fm.falla){const f=leerFalla("rf");if(!Number.isInteger(f.equipo_numero)||f.equipo_numero<1||f.equipo_numero>40||!f.detalle)return err.textContent="Completa el n\u00famero de equipo (1\u201340) y el detalle de la falla, o desmarca la falla.";inc.push(f)}
+  if(fm.esp&&just.length<15)return err.textContent="Explica el motivo de la solicitud especial (mínimo 15 caracteres).";
+  const inc=[];if(fm.falla){const f=leerFalla("rf");if(!Number.isInteger(f.equipo_numero)||f.equipo_numero<1||f.equipo_numero>40||!f.detalle)return err.textContent="Completa el número de equipo (1–40) y el detalle de la falla, o desmarca la falla.";inc.push(f)}
   const esp=!!fm.esp;
   const p={fecha:fm.f,bloque:fm.b,pcs:fm.pcs,curso,asignatura:asig,casoEspecial:esp,justificacion:esp?just:"",observacion:(fm.obs||"").trim(),incidencias:inc};
   const resultado=await enviarSolicitud("RESERVA",p,t,err,esp?"Enviar solicitud especial":"Solicitar reserva");
@@ -1267,25 +1287,25 @@ document.addEventListener("click",async e=>{
   const especial=esp;
   st.dia=fm.f;st.sem=semDe(fm.f);fm={};render();
   confirma(resultado.queued?"Solicitud guardada en este dispositivo":especial?"Solicitud especial enviada":"Solicitud enviada",
-   `${resultado.queued?"Se enviar\u00e1 al servidor cuando vuelva la conexi\u00f3n. El horario a\u00fan no est\u00e1 confirmado.":"Solicitud enviada correctamente."} Horario: ${esc(horaReserva(reserva))} (${esc(duracionReserva(reserva))}).${resultado.data&&resultado.data.plazo?` Plazo: ${esc(resultado.data.plazo)}.`:""}`,lastRequestId);
+   `${resultado.queued?"Se enviará al servidor cuando vuelva la conexión. El horario aún no está confirmado.":"Solicitud enviada correctamente."} Horario: ${esc(horaReserva(reserva))} (${esc(duracionReserva(reserva))}).${resultado.data&&resultado.data.plazo?` Plazo: ${esc(resultado.data.plazo)}.`:""}`,lastRequestId);
  }
  else if("envc" in d){
   guardaCampos();const err=$("#err");
-  if(fm.ord===null)return err.textContent="Indica c\u00f3mo qued\u00f3 la sala.";
+  if(fm.ord===null)return err.textContent="Indica cómo quedó la sala.";
   const r=fm.r;
   if(!r.backendId)return err.textContent="Actualiza tus reservas para sincronizar este cierre.";
   const existente=closureQueue.find(item=>item.solicitudId===String(r.backendId));
-  if(existente)return err.textContent="Este cierre ya est\u00e1 pendiente de sincronizaci\u00f3n.";
-  if(closureQueue.length>=100)return err.textContent="Hay demasiados cierres pendientes. Con\u00e9ctate para sincronizarlos.";
+  if(existente)return err.textContent="Este cierre ya está pendiente de sincronización.";
+  if(closureQueue.length>=100)return err.textContent="Hay demasiados cierres pendientes. Conéctate para sincronizarlos.";
   const estadoAnterior=r.est,cierreAnterior=r.cierre,datosAnteriores=r.cierreDatos;
   const cierre={id:String(r.backendId),solicitudId:String(r.backendId),estadoSala:fm.ord?"ordenada":"requiere_aseo",observacion:(fm.obs||"").trim(),createdAt:new Date().toISOString(),status:"queued"};
   r.cierre=true;r.est="completada";r.cierreDatos={ordenada:fm.ord,observacion:cierre.observacion};closureQueue.push(cierre);
   if(!guardarColaCierres()){closureQueue=closureQueue.filter(item=>item.id!==cierre.id);r.est=estadoAnterior;r.cierre=cierreAnterior;r.cierreDatos=datosAnteriores;return err.textContent=closureQueueError}
-  if(!guardar()){closureQueue=closureQueue.filter(item=>item.id!==cierre.id);r.est=estadoAnterior;r.cierre=cierreAnterior;r.cierreDatos=datosAnteriores;guardarColaCierres();return err.textContent="No se pudo guardar el cierre en este tel\u00e9fono. Libera espacio y vuelve a intentarlo."}
+  if(!guardar()){closureQueue=closureQueue.filter(item=>item.id!==cierre.id);r.est=estadoAnterior;r.cierre=cierreAnterior;r.cierreDatos=datosAnteriores;guardarColaCierres();return err.textContent="No se pudo guardar el cierre en este teléfono. Libera espacio y vuelve a intentarlo."}
   fm={};render();
   if(navigator.onLine!==false)await sincronizarCierres();
   const sincronizado=!closureQueue.some(item=>item.id===cierre.id);
-  confirma(sincronizado?"Cierre sincronizado":"Cierre guardado",sincronizado?"El cierre se envi\u00f3 al registro central.":"Se guard\u00f3 en este tel\u00e9fono; se enviar\u00e1 al servidor cuando vuelva la conexi\u00f3n.");
+  confirma(sincronizado?"Cierre sincronizado":"Cierre guardado",sincronizado?"El cierre se envió al registro central.":"Se guardó en este teléfono; se enviará al servidor cuando vuelva la conexión.");
  }
 });
 document.addEventListener("change",e=>{
@@ -1323,32 +1343,34 @@ setInterval(async()=>{
  if(st.tab==="agenda"&&st.logged)render();
 },60000);
 
-/* \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 Instalaci\u00f3n PWA \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 */
+
+/* ═════════ Instalación PWA ═════════ */
 let dip=null,instOculto=false;
 try{instOculto=sessionStorage.getItem("se_inst_x")==="1"}catch(e){}
 const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone;
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();dip=e});
-addEventListener("appinstalled",()=>{dip=null;render();toast("App instalada \u2705")});
-function instBtn(x){return standalone()?"":`<div class="flex items-stretch gap-2"><button id="inst" class="flex-1 rounded-2xl bg-emerald-500 px-4 py-4 text-base font-bold text-white shadow-lg ring-2 ring-white/40">\u{1F4F1} Descargar / Instalar App</button>${x?`<button id="instX" aria-label="Ocultar" class="px-2 text-2xl text-slate-400">\u00d7</button>`:""}</div>`}
+addEventListener("appinstalled",()=>{dip=null;render();toast("App instalada ✅")});
+function instBtn(x){return standalone()?"":`<div class="flex items-stretch gap-2"><button id="inst" class="flex-1 rounded-2xl bg-emerald-500 px-4 py-4 text-base font-bold text-white shadow-lg ring-2 ring-white/40">📱 Descargar / Instalar App</button>${x?`<button id="instX" aria-label="Ocultar" class="px-2 text-2xl text-slate-400">×</button>`:""}</div>`}
 function instBanner(){return instOculto||standalone()?"":`<div class="mb-3">${instBtn(true)}</div>`}
 function guiaInstalar(){
- const pasos=isIOS?["Abre este enlace en <b>Safari</b>.","Toca <b>Compartir</b> \u2b06\ufe0f (barra de abajo; en iPad, arriba).","Baja y toca <b>A\u00f1adir a pantalla de inicio</b>.","Toca <b>A\u00f1adir</b>. Listo."]
- :["Abre este enlace en <b>Chrome</b>.","Toca el men\u00fa <b>\u22ee</b> (arriba a la derecha).","Elige <b>Instalar aplicaci\u00f3n</b> (o <b>A\u00f1adir a pantalla de inicio</b>).","Toca <b>Instalar</b>. Listo."];
+ const pasos=isIOS?["Abre este enlace en <b>Safari</b>.","Toca <b>Compartir</b> ⬆️ (barra de abajo; en iPad, arriba).","Baja y toca <b>Añadir a pantalla de inicio</b>.","Toca <b>Añadir</b>. Listo."]
+ :["Abre este enlace en <b>Chrome</b>.","Toca el menú <b>⋮</b> (arriba a la derecha).","Elige <b>Instalar aplicación</b> (o <b>Añadir a pantalla de inicio</b>).","Toca <b>Instalar</b>. Listo."];
  $("#sh").innerHTML=`${grip}
- <div class="mb-3 flex items-center justify-between"><h2 class="text-lg font-semibold">${isIOS?"Instalar en iPhone":"Instalar en Android"}</h2><button data-x aria-label="Cerrar" class="text-2xl leading-none text-slate-500">\u00d7</button></div>
+ <div class="mb-3 flex items-center justify-between"><h2 class="text-lg font-semibold">${isIOS?"Instalar en iPhone":"Instalar en Android"}</h2><button data-x aria-label="Cerrar" class="text-2xl leading-none text-slate-500">×</button></div>
  <ol class="mb-4 list-decimal space-y-2 pl-5 text-base">${pasos.map(p=>`<li>${p}</li>`).join("")}</ol>
- <p class="mb-3 text-xs text-slate-500">${isIOS?"En iPhone el sistema no permite instalar con un solo bot\u00f3n: hay que hacerlo desde Compartir.":"Si no aparece la opci\u00f3n, abre el enlace https en Chrome (no dentro de WhatsApp u otra app)."}</p>
+ <p class="mb-3 text-xs text-slate-500">${isIOS?"En iPhone el sistema no permite instalar con un solo botón: hay que hacerlo desde Compartir.":"Si no aparece la opción, abre el enlace https en Chrome (no dentro de WhatsApp u otra app)."}</p>
  <button data-x class="w-full rounded-2xl bg-indigo-600 py-3.5 text-base font-semibold text-white">Entendido</button>`;
  abrirSheet();
 }
 document.addEventListener("click",async e=>{
  const t=e.target.closest("button");if(!t)return;
- if(t.id==="inst"){if(dip){const d=dip;dip=null;d.prompt();const r=await d.userChoice;if(r.outcome==="accepted")toast("Instalando\u2026")}else guiaInstalar()}
+ if(t.id==="inst"){if(dip){const d=dip;dip=null;d.prompt();const r=await d.userChoice;if(r.outcome==="accepted")toast("Instalando…")}else guiaInstalar()}
  else if(t.id==="instX"){instOculto=true;try{sessionStorage.setItem("se_inst_x","1")}catch(x){}render()}
 });
 /* Service Worker opcional: si subes un sw.js junto a este archivo se activa el modo sin internet; si no, la app se instala igual. */
 if("serviceWorker"in navigator&&location.protocol.indexOf("http")===0)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+
 
 const bootScreen=$("#boot-screen");
 document.body.classList.add("booting");
@@ -1362,6 +1384,7 @@ function finishBoot(){
 }
 $("#boot-skip").addEventListener("click",finishBoot);
 setTimeout(finishBoot,matchMedia("(prefers-reduced-motion: reduce)").matches?150:3100);
+
 
 render();
 if(st.logged){const request=cargarDisponibilidad(HOY);render();request.then(()=>{if(st.logged)render()})}
